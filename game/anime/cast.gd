@@ -9,10 +9,10 @@ const LIMBS = {
 		"thigh":[Vector2(111,88),Vector2(114,373),.55],
 		"calf":[Vector2(114,55),Vector2(108,363),.55]},
 	"c":{
-		"sleeve":[Vector2(105,143),Vector2(102,485),.297],
-		"cuff":[Vector2(102,58),Vector2(99,467),.31],
-		"thigh":[Vector2(155,98),Vector2(137,538),.32],
-		"calf":[Vector2(137,68),Vector2(118,678),.322]}
+		"sleeve":[Vector2(105,143),Vector2(102,485),.341],
+		"cuff":[Vector2(102,58),Vector2(99,467),.33],
+		"thigh":[Vector2(155,98),Vector2(137,538),.365],
+		"calf":[Vector2(137,68),Vector2(118,678),.362]}
 }
 var skin="b"
 var world_x=0.0
@@ -124,10 +124,10 @@ func piece(label,key,at,pivot_pos,angle,sx,sy,tint=Color.WHITE):
 				angle += .32*mix_pose.z
 			key="hand"
 			pivot_pos=Vector2(120,38) if male else Vector2(99,43)
-			sx=sign(sx)*(.32 if male else .217)
-			sy=.302 if male else .219
+			sx=sign(sx)*(.32 if male else .264)
+			sy=.302 if male else .254
 	if label=="near_hand":
-		emitter=at+Vector2.DOWN.rotated(angle)*(46 if skin=="b" else 41)
+		emitter=at+Vector2.DOWN.rotated(angle)*(41 if skin=="m" else 46)
 	super(label,key,at,pivot_pos,angle,sx,sy,tint)
 
 func hair(root,tilt):
@@ -346,7 +346,10 @@ func _draw():
 			tilt+=.34*reaction
 			action=.42*reaction
 	var hip=Vector2((5 if male else -6)+3*sin(clock)+w*4*sin(q),-385+w*(8+7*cos(2*q-1.2))+r*(18+20*cos(2*q-1.6))-hit*11)
-	var spread=Vector2((22 if male else 14)+5*cos(q)*(w+r),3*sin(q)*(r+w))
+	var spread=Vector2((22 if male else 18)+5*cos(q)*(w+r),3*sin(q)*(r+w))
+	if skin=="c":
+		# Settle over the supporting leg without changing either foot target.
+		hip += Vector2(-4,-3.4)*mix_pose.x
 	if student():
 		hip.x = 1+2*sin(clock)+4*sin(q-.3)*w+3*sin(2*q)*r
 		hip.y = -386+(4+3.2*cos(2*q-1.12))*w+(12+11*cos(2*q-1.32))*r-7*hit
@@ -372,9 +375,10 @@ func _draw():
 		shoulder=Vector2(-57-twist*.58,-102+slope)
 		far_shoulder=Vector2(36+twist*.52,-94-slope)
 	if not male:
-		neck+=Vector2(5,-21).rotated(lean)
-		shoulder+=Vector2(2,11)
-		far_shoulder+=Vector2(-12,13)
+		neck+=Vector2(7,-21).rotated(lean)
+		var roll=1.8*sin(q-.3)*(w+r)
+		shoulder+=Vector2(-1,13+roll)
+		far_shoulder+=Vector2(-9,15-roll)
 		hair(neck+Vector2(-4,-68).rotated(tilt),tilt*.44+wind*.13)
 	gesture=action
 	release=1. if challenge else 0.
