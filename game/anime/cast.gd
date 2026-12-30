@@ -1,0 +1,183 @@
+extends "res://showcase/motion.gd"
+
+# Each skin has its own local joints in source pixels. Reuse the solved skeleton,
+# never the player's texture coordinates or the original illustration's aspect.
+const LIMBS = {
+	"m":{
+		"sleeve":[Vector2(120,103),Vector2(102,320),.44],
+		"cuff":[Vector2(102,50),Vector2(120,358),.447],
+		"thigh":[Vector2(111,88),Vector2(114,373),.55],
+		"calf":[Vector2(114,55),Vector2(108,363),.55]},
+	"c":{
+		"sleeve":[Vector2(105,143),Vector2(102,485),.297],
+		"cuff":[Vector2(102,58),Vector2(99,467),.31],
+		"thigh":[Vector2(155,98),Vector2(137,538),.32],
+		"calf":[Vector2(137,68),Vector2(118,678),.322]}
+}
+var skin="b"
+var world_x=0.0
+var mood=""
+var since=0.0
+var emitter=Vector2(16,-600)
+var reaction=0.0
+var expression=-1
+var last_speed=0.
+var stride_scale=1.
+
+func _ready():
+	super()
+	if skin=="b": return
+	for key in ["jacket","sleeve","cuff","hand","thigh","calf","shoe","face0","face1","face2","face3"]+([] if skin=="m" else ["skirt","tail"]):
+		art[key]=load("res://anime/"+skin+"/"+key+".png")
+
+func perform(dt,velocity,action):
+	if mood!=action:
+		since=0.
+		mood=action
+	since+=dt
+	state=0
+	if velocity>2: state=2 if velocity>200 else 1
+	if action=="casting": state=3
+	var impact=action in ["link","shock","charmed","battle","notice","defeat","victory","hurt"]
+	reaction=lerpf(reaction,1. if impact else 0.,1-exp(-dt*12))
+	var pace=1.
+	if state in [1,2]:
+		stride_scale=clampf(velocity/(abs(scale.x)*300*.87),.44,1.)
+		pace=clampf(velocity/(abs(scale.x)*stride_scale*(967.2 if state==2 else 276.)),.45,2.2)
+	else: stride_scale=lerpf(stride_scale,1.,1-exp(-dt*8))
+	last_speed=velocity
+	advance(dt*pace)
+	if skin=="b":
+		rotation=.17*reaction if action=="hurt" else 0.
+
+
+func step_pose(p,r):
+	var v=super(p,r)
+	var planted_x=pin(v)
+	v.x+=planted_x*(stride_scale-1.)
+	v.y=lerpf(roll(0,v.z).y,v.y,stride_scale)
+	return v
+
+func tick(dt):
+	# The underlying stance solver uses the nominal stride. Correct only the
+	# difference from a short walking stride, without moving the game body.
+	var before=distance_run
+	super(dt)
+	var extra=(distance_run-before)*direction*(1-stride_scale)
+	for i in 2:
+		if locks[i]: offsets[i]+=extra
+
+func link_part(label,key,a,b,start,end,width,tint):
+	if skin!="b":
+		var spec=LIMBS[skin][key]
+		start=spec[0]
+		end=spec[1]
+		width=spec[2]
+	super(label,key,a,b,start,end,width,tint)
+
+func piece(label,key,at,pivot_pos,angle,sx,sy,tint=Color.WHITE):
+	if skin!="b":
+		var male=skin=="m"
+		if key=="shoe":
+			pivot_pos=Vector2(107,43) if male else Vector2(113,50)
+			sx=.385 if male else .342
+			sy=.414 if male else .324
+		if key in ["fist","relaxed","hand"]:
+			key="hand"
+			pivot_pos=Vector2(120,38) if male else Vector2(99,43)
+			sx=sign(sx)*(.32 if male else .217)
+			sy=.302 if male else .219
+	if label=="near_hand":
+		emitter=at+Vector2.DOWN.rotated(angle)*(46 if skin=="b" else 41)
+	super(label,key,at,pivot_pos,angle,sx,sy,tint)
+
+func hair(root,tilt):
+	if only!="" and only!="tail": return
+	draw_set_transform(root,tilt,Vector2(.468,.522))
+	var prev=[]
+	for j in 21:
+		var f=j/20.
+		var delta=Vector2(f*f*(sin(clock*2-3*f)*14-92*wind+31*wind*sin(phase*TAU-3*f)),f*f*wind*14*cos(phase*TAU*2-f))
+		var a=Vector2(-412,627*f-104)+delta
+		var b=a+Vector2(634,0)
+		if j:
+			var u=(j-1)/20.
+			draw_primitive([prev[0],prev[1],b,a],[Color.WHITE],[Vector2(0,u),Vector2(1,u),Vector2(1,f),Vector2(0,f)],art.tail)
+		prev=[a,b]
+
+func raw_foot(i):
+	var v=super(i)
+	var rest=mix_pose.x+mix_pose.w
+	if skin=="m" and i==1:
+		v=v.lerp(Vector3(55,-50.5,0.),rest)
+	elif skin=="c" and i==0:
+		v.x-=17*rest
+	return v
+
+func _draw():
+	if skin=="b":
+		super()
+		return
+	bones.clear()
+	var male=skin=="m"
+	var q=phase*TAU
+	var w=mix_pose.y
+	var r=mix_pose.z
+	var breath=sin(clock*2.32)
+	var surprised=mood in ["notice","shock"] or (mood=="link" and since<.27)
+	var shy=mood in ["link","charmed"]
+	var proud=mood=="victory"
+	var sad=mood=="defeat"
+	var challenge=mood=="battle"
+	var hit=sin(PI*clampf(since/.34,0,1))*reaction
+	var lean=(.047 if male else 0.)+.018*breath+.046*w+.203*r
+	var tilt=.025*breath+.07*r
+	var action=0.
+	var pose=0
+	if male:
+		lean-=.16*hit
+		tilt+=(-.12*hit+.065*reaction)
+		if shy:
+			pose=2 if mood=="link" else 3
+			action=.53*reaction
+		if surprised: pose=1
+		if mood=="charmed": tilt-=.125
+	else:
+		lean-=.06
+		tilt-=.085
+		if challenge or surprised:
+			lean+=.2*reaction
+			pose=1
+			action=reaction*(1. if challenge else .54)
+			tilt+=.12
+		if proud:
+			pose=2
+			action=.67*reaction
+			tilt-=.18*reaction
+		if sad:
+			pose=3
+			lean+=.24*reaction
+			tilt+=.34*reaction
+			action=.42*reaction
+	var hip=Vector2((5 if male else -6)+3*sin(clock)+w*4*sin(q),-385+w*(8+7*cos(2*q-1.2))+r*(18+20*cos(2*q-1.6))-hit*11)
+	var spread=Vector2((22 if male else 14)+5*cos(q)*(w+r),3*sin(q)*(r+w))
+	for i in 2:
+		var f=foot(i)
+		var off=spread*(2*i-1)
+		var limit=f.y-sqrt(maxf(0,338.7*338.7-pow(f.x-hip.x-off.x,2)))-off.y
+		hip.y=maxf(hip.y,limit)
+	var waist=hip+Vector2(0,-55)
+	var neck=waist+Vector2(-5,-153-2*breath if male else -138-2*breath).rotated(lean)
+	var shoulder=Vector2(-56 if male else -47,-112 if male else -100)
+	if not male: hair(neck+Vector2(-8,-83).rotated(tilt),tilt*.44+wind*.13)
+	gesture=action
+	release=1. if challenge else 0.
+	draw_arm(false,waist+Vector2(42,shoulder.y).rotated(lean),lean)
+	draw_leg(1,hip+spread)
+	draw_leg(0,hip-spread)
+	if not male: fabric("skirt",waist,Vector2(302,93),.08*swing_skirt+.07*r,.37+.035*r,.32,45*w+84*r)
+	if male: piece("jacket","jacket",waist,Vector2(220,413),lean,.516,.431)
+	else: piece("jacket","jacket",waist,Vector2(251,379),lean,.406,.392)
+	piece("face","face%d"%(expression if expression>=0 else pose),neck,Vector2(326,484) if male else Vector2(310,470),tilt,.226 if male else .229,.244 if male else .249)
+	draw_arm(true,waist+shoulder.rotated(lean),lean)
+

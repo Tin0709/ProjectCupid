@@ -58,13 +58,21 @@ var hover := Vector2(-200,-200)
 var last_tap := -1.0
 var rng := RandomNumberGenerator.new()
 
+var modern = true
+var gallery
+
 func _ready():
+	gallery = preload("res://anime/stage.gd").new()
+	gallery.show_behind_parent = true
+	add_child(gallery)
+	$Campus.hide()
 	var record = ConfigFile.new()
 	if record.load(record_path)==OK:
 		best = int(record.get_value("local","best",0))
 	$Campus.draw.connect(func(): $Campus.campus(camera,width,clock))
 	width = get_viewport_rect().size.x
 	reset()
+	gallery.sync()
 
 func reset():
 	started = false
@@ -165,7 +173,13 @@ func _notification(what):
 
 func _input(e):
 	if e is InputEventKey and e.pressed and not e.echo:
-		if ended and e.keycode in [KEY_R,KEY_ENTER]:
+		if e.keycode==KEY_M:
+			modern = not modern
+			gallery.visible = modern
+			$Campus.visible = not modern
+			if modern: gallery.sync()
+			queue_redraw()
+		elif ended and e.keycode in [KEY_R,KEY_ENTER]:
 			reset()
 		elif e.keycode==KEY_ESCAPE and not ended:
 			resting = not resting
@@ -357,6 +371,7 @@ func finish():
 func _process(delta):
 	width = get_viewport_rect().size.x
 	step(minf(delta,0.1))
+	if modern: gallery.sync()
 	queue_redraw()
 	$Campus.queue_redraw()
 
@@ -517,6 +532,11 @@ func _draw():
 	if font_bold.base_font==null:
 		font_bold.base_font = ThemeDB.fallback_font
 		font_bold.variation_embolden = 0.65
+	if modern:
+		gallery.effects()
+		hud()
+		if resting or ended: overlay()
+		return
 	var px = x-camera
 	var beat = floor(clock*cfg.pose_fps)/cfg.pose_fps
 	var look = face if target.is_empty() else (1 if target.x>=x else -1)
@@ -638,6 +658,9 @@ func hud():
 	if flash>0 and mode=="free":
 		box(mid,126,410,38,INK,4)
 		label(notice,mid,126,17,brass if good else PAPER)
+	if not started:
+		box(width-115,116,186,32,INK,12)
+		label("M   /   "+("ANIME" if modern else "CLASSIC"),width-115,116,14,PAPER)
 	var closing = (speed-patrol_dir*cfg.patrol_speed)*sign(patrol_x-x)
 	var danger = closing>0 and abs(patrol_x-x)<minf(410,55+closing*cfg.dodge_duration*0.95) and shield<=0 and dodge<=0 and fever<=0
 	var hint = "Nhấn nền để bắt đầu   •   Giữ sinh viên để kết nối"

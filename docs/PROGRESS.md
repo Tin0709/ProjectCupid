@@ -49,3 +49,7 @@ Concept B được chọn để thử sản xuất. Tranh Krita riêng trong art
 ## 2026-12-31 · Motion V2
 
 Bản B V2 chỉ ở CharacterShowcase.tscn. V so sánh với V1 (6beae3e), H xem hành lang, giữ chuột ngoài nút để thử Flirt. Đã lưu Player_B_V2.kra riêng. Xem [cách duyệt](CHARACTER_SHOWCASE.md). Chờ duyệt trước khi tích hợp vào gameplay.
+
+## 2026-12-31 · First Modern Anime Gameplay
+
+F5 mở chế độ Anime. M đổi sang Classic giữa lượt. B dùng rig V2. Nam sinh navy và Rival C có tranh riêng. Nền hành lang dùng chung để duyệt. [Cách thử và giới hạn](MODERN.md). Thêm test_anime.gd đối chiếu hai chế độ. Bản trước tích hợp ở 296baef.
