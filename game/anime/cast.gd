@@ -277,6 +277,26 @@ func fit_blazer():
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 	return mesh
 
+# C's painted jacket leans back. Bring the collar over the pelvis and
+# soften the front contour, keeping the lower buttons and hem stationary.
+func rival_jacket(waist,lean):
+	if only!="" and only!="jacket": return
+	draw_set_transform(waist,lean,Vector2(.406,.392))
+	var size=art.jacket.get_size()
+	var previous=[]
+	for y in [0.,72.,125.,174.,218.,265.,318.,379.,size.y]:
+		var collar=26.*(1.-smoothstep(42,230,y))
+		var inset=31.*smoothstep(54,200,y)*(1.-smoothstep(200,359,y))
+		var row=[]
+		for x in [0.,125.,212.,293.,395.,size.x]:
+			var pos=Vector2(x-251+collar-inset*smoothstep(130,408,x),y-379)
+			var uv=Vector2(x,y)/size
+			var i=row.size()
+			if i and not previous.is_empty():
+				draw_primitive([previous[i-1][0],previous[i][0],pos,row[i-1][0]],[Color.WHITE],[previous[i-1][1],previous[i][1],uv,row[i-1][1]],art.jacket)
+			row.append([pos,uv])
+		previous=row
+
 func _draw():
 	if skin=="b":
 		if jump_time>0 and jump_time<1:
@@ -309,8 +329,8 @@ func _draw():
 		if surprised: pose=1
 		if mood=="charmed": tilt-=.125
 	else:
-		lean-=.005
-		tilt-=.223
+		lean+=.009-.02*w
+		tilt-=.195
 		if challenge or surprised:
 			lean+=.2*reaction
 			pose=1
@@ -352,10 +372,10 @@ func _draw():
 		shoulder=Vector2(-57-twist*.58,-102+slope)
 		far_shoulder=Vector2(36+twist*.52,-94-slope)
 	if not male:
-		neck+=Vector2(-12,-19).rotated(lean)
-		shoulder+=Vector2(-8,4)
-		far_shoulder+=Vector2(-6,9)
-		hair(neck+Vector2(0,-67).rotated(tilt),tilt*.44+wind*.13)
+		neck+=Vector2(5,-21).rotated(lean)
+		shoulder+=Vector2(2,11)
+		far_shoulder+=Vector2(-12,13)
+		hair(neck+Vector2(-4,-68).rotated(tilt),tilt*.44+wind*.13)
 	gesture=action
 	release=1. if challenge else 0.
 	draw_arm(false,waist+far_shoulder.rotated(lean),lean)
@@ -367,11 +387,11 @@ func _draw():
 	elif male:
 		piece("jacket","jacket",waist,Vector2(220,413),lean,.516,.431)
 	else:
-		piece("jacket","jacket",waist,Vector2(251,379),lean,.406,.392)
+		rival_jacket(waist,lean)
 	if (student() or not male) and only in ["","jacket"]:
 		# Shade the visible neck from jaw to the sloping opening of each collar.
 		draw_set_transform(waist,lean)
-		var corners = [Vector2(-23,-189),Vector2(12,-178),Vector2(13,-152),Vector2(-28,-167)] if male else [Vector2(-31,-176),Vector2(-5,-168),Vector2(-6,-127),Vector2(-35,-139)]
+		var corners = [Vector2(-23,-189),Vector2(12,-178),Vector2(13,-152),Vector2(-28,-167)] if male else [Vector2(-13,-177),Vector2(11,-170),Vector2(5,-127),Vector2(-24,-139)]
 		var tone=Color.WHITE if male else Color(1.,1.04,1.09)
 		var shade=Color(.79,.66,.64)
 		draw_primitive(corners,[shade,shade,tone,tone],[Vector2(.411,.091),Vector2(.54,.12),Vector2(.535,.139),Vector2(.409,.105)],preload("res://anime/m/jacket.png"))
