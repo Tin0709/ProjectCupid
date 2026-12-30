@@ -45,3 +45,7 @@ Ngày 31/12/2026, LaunchAgent đã nhận diện index được stage thủ côn
 ## 2026-12-31 · Character Showcase B
 
 Concept B được chọn để thử sản xuất. Tranh Krita riêng trong art/characters/player/production. Mở game/showcase/CharacterShowcase.tscn bằng F6 để duyệt Idle, Walk, Run và Flirt. Xem [điều khiển và giới hạn](CHARACTER_SHOWCASE.md). Giữ nguyên ba concept, nhân vật Classic và main scene cho tới khi duyệt.
+
+## 2026-12-31 · Motion V2
+
+Bản B V2 chỉ ở CharacterShowcase.tscn. V so sánh với V1 (6beae3e), H xem hành lang, giữ chuột ngoài nút để thử Flirt. Đã lưu Player_B_V2.kra riêng. Xem [cách duyệt](CHARACTER_SHOWCASE.md). Chờ duyệt trước khi tích hợp vào gameplay.
