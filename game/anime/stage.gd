@@ -49,7 +49,7 @@ func actor(key,skin,pos,facing,mood,factor,dt,tint=Color.WHITE):
 	if skin=="m" and key!="guard" and mood!="link" and g.mode!="free" and abs(world-g.target.x)<68:
 		a.modulate.a=.48
 	a.perform(dt,vel,mood)
-	shadows.append([Vector2(pos.x,563 if skin=="b" else pos.y),factor,skin=="b" and g.dodge>0])
+	shadows.append([Vector2(pos.x,563 if skin=="b" else pos.y),factor,skin=="b" and pos.y<560])
 
 func sync():
 	if previous_clock>g.clock:
@@ -93,8 +93,9 @@ func sync():
 		var n = g.followers[i]
 		actor("m%d"%n.id,"m",Vector2(n.x-g.camera,489+i*4),g.face,"charmed",.322,dt,Color(1,.94,.98,.83))
 	actor("guard","m",Vector2(g.patrol_x-g.camera,585),g.patrol_dir,"patrol",.38,dt,Color(.72,.77,.87))
-	var pos = Vector2(g.x-g.camera,563-85*sin(PI*g.dodge/maxf(.01,g.cfg.dodge_duration)))
+	var pos = Vector2(g.x-g.camera,563)
 	actor("b","b",pos,face,"casting" if g.mode!="free" else ("hurt" if g.stun>0 else ""),.346,dt)
+	actors.b.jump_pose(g.dodge,g.cfg.dodge_duration)
 	for key in actors.keys():
 		if not live.has(key):
 			actors[key].queue_free()

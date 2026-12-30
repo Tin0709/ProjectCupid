@@ -114,9 +114,60 @@ func raw_foot(i):
 		v.x-=17*rest
 	return v
 
+# Render-only dodge. The game owns the timer, immunity and horizontal velocity.
+var jump_air = 0.0
+var jump_bend = 0.0
+var jump_time = 0.0
+var jump_feet = []
+var arm_offset = 0.0
+var jump_cycle = 0.0
+
+func jump_pose(remaining,duration):
+	jump_time = clampf(1.-remaining/maxf(duration,.01),0.,1.)
+	var t = jump_time
+	var flight = clampf((t-.13)/.68,0.,1.)
+	jump_air = 4.*flight*(1.-flight)
+	jump_bend = sin(PI*clampf(t/.13,0.,1.)) if t<.13 else sin(PI*clampf((t-.81)/.19,0.,1.))
+	# Unwrap the gait across phase zero. Only choose a new arc while its
+	# weight is zero or the arms have already reached the airborne pose.
+	var delta = .42+.16*t-phase
+	if jump_air<=.001 or jump_air>=.82:
+		arm_offset = wrapf(delta,-.5,.5)
+	else:
+		arm_offset += wrapf(delta-arm_offset,-.5,.5)
+	jump_cycle = phase+arm_offset*smoothstep(0.,.82,jump_air)
+	position.y += 14*jump_bend-99*jump_air
+	z_index = 1 if jump_air>.01 else 0
+
+func foot(i):
+	if jump_feet.is_empty(): return super(i)
+	return jump_feet[i]
+
+func draw_jump():
+	# Sample a counter-swing without stopping the underlying gait or its foot locks.
+	var gait = mix_pose
+	var cycle = phase
+	var tuck = smoothstep(0.,.82,jump_air)
+	var feet = [super.foot(0),super.foot(1)]
+	for i in 2:
+		var pose = Vector3(-115,-159,.98) if i==0 else Vector3(64,-145,.28)
+		pose.y += (jump_time-.47)*(65 if i else -38)
+		feet[i] = feet[i].lerp(pose,tuck)
+		feet[i].y -= 14*jump_bend/absf(scale.y)
+	jump_feet = feet
+	mix_pose = gait.lerp(Vector4(.23,0,.77,0),tuck)
+	phase = jump_cycle
+	super._draw()
+	phase = cycle
+	mix_pose = gait
+	jump_feet = []
+
 func _draw():
 	if skin=="b":
-		super()
+		if jump_time>0 and jump_time<1:
+			draw_jump()
+		else:
+			super()
 		return
 	bones.clear()
 	var male=skin=="m"
