@@ -1,0 +1,63 @@
+extends "res://test_loop.gd"
+
+func key(code,down=true):
+	var event=InputEventKey.new()
+	event.physical_keycode=code
+	event.pressed=down
+	game._input(event)
+
+func mouse(x):
+	var event=InputEventMouseMotion.new()
+	event.position=Vector2(x,580)
+	game._input(event)
+
+func run():
+	game=load("res://main.tscn").instantiate()
+	root.add_child(game)
+	game.set_process(false)
+	game.save_results=false
+	key(KEY_D)
+	advance(.2)
+	check(game.started and game.speed==game.cfg.run_speed,"D runs")
+	mouse(10)
+	advance(.1)
+	check(game.speed>0,"ignore mouse follow")
+	key(KEY_S)
+	advance(.1)
+	check(game.speed==game.cfg.walk_speed,"S walks")
+	key(KEY_A)
+	advance(.1)
+	check(game.speed==0,"opposite keys cancel")
+	key(KEY_D,false)
+	advance(.2)
+	check(game.speed==-game.cfg.walk_speed,"remaining direction")
+	key(KEY_S,false)
+	advance(.2)
+	check(game.speed==-game.cfg.run_speed,"A runs")
+	key(KEY_W)
+	check(game.dodge==game.cfg.dodge_duration,"W dodges")
+	key(KEY_A,false)
+	advance(.2)
+	check(game.speed==0,"no stale mouse")
+	mouse(1100)
+	advance(.2)
+	check(game.speed>0,"resume mouse")
+	key(KEY_A)
+	game._notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+	game.resting=false
+	advance(.2)
+	check(game.speed==0,"focus loss")
+	press(Vector2(1100,590),true,true)
+	advance(.2)
+	check(game.speed>0,"touch drag")
+	press(Vector2(1100,590),false,true)
+	game.reset()
+	key(KEY_D)
+	press(game.screen(game.people[0]),true)
+	advance(.1)
+	check(game.mode=="link" and game.speed==0,"interaction priority")
+	press(Vector2.ZERO,false)
+	advance(.2)
+	check(game.speed>0,"return to held key")
+	print(checks," key checks, ",failures," failures")
+	quit(1 if failures else 0)

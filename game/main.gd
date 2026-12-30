@@ -11,6 +11,7 @@ var width := 1280.0
 var clock := 0.0
 var phase_player := 0.0
 var steering := false
+var movement_keys := {}
 var turn_left := 0.0
 var success_left := 0.0
 var pose_phase := 0.0
@@ -75,6 +76,7 @@ func _ready():
 	gallery.sync()
 
 func reset():
+	movement_keys.clear()
 	started = false
 	ended = false
 	resting = false
@@ -168,10 +170,28 @@ func _notification(what):
 		hover = Vector2(-200,-200)
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and started and not ended:
 		resting = true
+		movement_keys.clear()
 		clear_input()
 		speed = 0
 
+func keyboard_moving():
+	return movement_keys.has(KEY_A) or movement_keys.has(KEY_D)
+
 func _input(e):
+	if e is InputEventKey and not e.echo:
+		var code = e.physical_keycode if e.physical_keycode else e.keycode
+		if code in [KEY_A,KEY_D,KEY_S,KEY_W]:
+			if not e.pressed:
+				movement_keys.erase(code)
+			elif not resting and not ended:
+				if code==KEY_W:
+					evade()
+				else:
+					movement_keys[code] = true
+					if code!=KEY_S:
+						started = true
+						steering = false
+			return
 	if e is InputEventKey and e.pressed and not e.echo:
 		if e.keycode==KEY_M:
 			modern = not modern
@@ -182,6 +202,7 @@ func _input(e):
 		elif ended and e.keycode in [KEY_R,KEY_ENTER]:
 			reset()
 		elif e.keycode==KEY_ESCAPE and not ended:
+			movement_keys.clear()
 			resting = not resting
 			clear_input()
 			speed = 0
@@ -195,7 +216,7 @@ func _input(e):
 	if e is InputEventMouseMotion or e is InputEventScreenDrag:
 		if held==id:
 			point = e.position
-		elif not touch and held==-2 and mode=="free":
+		elif not touch and held==-2 and mode=="free" and not keyboard_moving():
 			steering = cfg.mouse_follow and started and not resting and not ended and stun<=0 and e.position.y>=98 and e.position.y<652
 			if steering: point = e.position
 		return
@@ -219,6 +240,7 @@ func _input(e):
 	if p.y<98:
 		if p.x>width-92:
 			resting = true
+			movement_keys.clear()
 			clear_input()
 			speed = 0
 		return
@@ -395,7 +417,13 @@ func step(dt):
 	while not sparks.is_empty() and sparks[0].life<=0: sparks.pop_front()
 	var gap = point.x+camera-x
 	var wanted = 0.0
-	if (held!=-2 or steering) and mode=="free" and stun<=0 and abs(gap)>cfg.idle_radius:
+	# Use the same speed, braking and camera thresholds as pointer travel.
+	if keyboard_moving() and mode=="free" and stun<=0:
+		var axis = int(movement_keys.has(KEY_D))-int(movement_keys.has(KEY_A))
+		var walking = movement_keys.has(KEY_S)
+		gap = axis*(cfg.run_distance if walking else cfg.run_distance+1.)
+		wanted = axis*(cfg.walk_speed if walking else cfg.run_speed)
+	elif (held!=-2 or steering) and mode=="free" and stun<=0 and abs(gap)>cfg.idle_radius:
 		wanted = sign(gap)*(cfg.run_speed if abs(gap)>cfg.run_distance else cfg.walk_speed)
 	var brake = abs(wanted)<abs(speed) or speed*wanted<0
 	speed = move_toward(speed,wanted,dt*(cfg.braking if brake else cfg.acceleration))
@@ -663,7 +691,7 @@ func hud():
 		label("M   /   "+("ANIME" if modern else "CLASSIC"),width-115,116,14,PAPER)
 	var closing = (speed-patrol_dir*cfg.patrol_speed)*sign(patrol_x-x)
 	var danger = closing>0 and abs(patrol_x-x)<minf(410,55+closing*cfg.dodge_duration*0.95) and shield<=0 and dodge<=0 and fever<=0
-	var hint = "Nhấn nền để bắt đầu   •   Giữ sinh viên để kết nối"
+	var hint = "A/D chạy  •  Giữ S đi bộ  •  W hoặc Space né  •  Giữ để kết nối"
 	if danger: hint = "Tuần tra đang gần!   Nhấn NÉ hoặc phím cách"
 	elif mode=="duel": hint = "Chạm nhanh để đẩy thanh hồng sang phải!"
 	elif mode=="link": hint = "Nhả để lưu   •   Giữ tiếp để tranh tim lớn"
