@@ -10,3 +10,7 @@
 **Còn mở.** Chưa biết chính xác thuật toán spawn, camera, công thức điểm, phạt va chạm và thời lượng chuẩn của từng phiên bản gốc. Không cần chờ các con số này để thử thiết kế riêng. Chưa thử plugin, kiểm tra build Web/Mobile hay đo hiệu năng. Chưa có số đo quota của phiên.
 
 **Khi được yêu cầu code** bắt đầu bằng mốc 0–4 giờ. Kiểm tra export template, thử kéo nền và chọn hai đích chồng nhau trên điện thoại. Cập nhật đây bằng kết quả thực tế trước khi tăng phạm vi.
+
+## Đồng bộ Git trên macOS
+
+Ngày 31/12/2026, LaunchAgent đã nhận diện index được stage thủ công và tự đẩy commit cài đặt `9a5d986` lên GitHub. Đầu phiên làm việc, kiểm tra `tools/git-autosync/control status` và `git status -sb`. Các lệnh quản lý và quy trình xử lý khi tạm dừng nằm trong [README](../README.md).
