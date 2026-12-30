@@ -1,5 +1,11 @@
 # Project Cupid · Classic Prototype · 31/12/2026
 
+## Concept nhân vật chính · Chờ duyệt
+
+Ba hướng mới trong [art/characters/player/concepts](../art/characters/player/concepts/). A tóc đen áo navy, B đuôi ngựa nâu đỏ áo burgundy, C tóc tím đen áo kem. Mở [so sánh](../art/characters/player/concepts/Player_Concept_Comparison.png), [chân dung](../art/characters/player/concepts/Player_Concept_Faces.png) và [mẫu 243 px](../art/characters/player/concepts/Player_Concept_Gameplay.png). Chưa chọn bản chính thức, chưa đưa vào Godot hoặc làm hoạt ảnh.
+
+Minh họa mới từ ImageGen tích hợp, đầu vào 1024 × 1536. Chuẩn hóa bằng Core Graphics, tách vùng thủ công theo đường bao rồi ghép trong Krita MCP trực tiếp. Mỗi KRA và PNG RGBA 2048 × 3072. A/B có 17 layer, C có 18. Lớp Expression_Base lót vùng mắt và miệng. Các phần khác chỉ có pixel nhìn thấy, vùng giao nhau cần sửa và vẽ bù trước khi rig. Chưa tách từng ngón, khớp, mắt trái/phải hay từng lọn tóc. B dễ nhận ở kích thước nhỏ. Cần duyệt thiết kế trước khi sản xuất tiếp.
+
 Bản đang chơi bằng F5. Xem [kết quả thử local và thông số Classic](../research/CLASSIC.md). Ưu tiên tài liệu này khi số liệu khác Phase 1.5. Đã tích hợp điều khiển trỏ chuột, camera nhìn trước, thời gian phản ứng 0,52 s và nhịp vào 0,15 s, HUD gọn, diễn hoạt theo nhịp 18 Hz, nhân vật anime và hành lang thư viện. Giữ logic cốt lõi, màn còn lại và điều khiển cảm ứng. Ba bộ thử có 34 + 41 + 22 kiểm tra. Chờ duyệt hình và playtest trên máy thật trước khi mở rộng.
 
 ## Lịch sử Phase 1.5
