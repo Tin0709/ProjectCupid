@@ -38,7 +38,10 @@ var dodge := 0.0
 var cooldown := 0.0
 var mode := "free"
 var target := {}
-var rival := {}
+var engaged := []
+var drops := []
+var warmup := 0.0
+var join_wait := 0.0
 var progress := 0.0
 var notice := ""
 var flash := 0.0
@@ -89,6 +92,7 @@ func reset():
 	people.clear()
 	rivals.clear()
 	sparks.clear()
+	drops.clear()
 	followers.clear()
 	serial = 0
 	respawn = cfg.spawn_interval
@@ -96,8 +100,9 @@ func reset():
 		var pos = fposmod(575.0 + i*(MAP-140)/cfg.npc_count, MAP-140)
 		spawn(185.0 if abs(pos-x)<105 else pos)
 	for i in cfg.rival_count:
-		var start = fposmod(1040+i*MAP/cfg.rival_count,MAP)
-		rivals.append({"x":start,"home":start,"dir":1 if i%2 else -1,"power":1.0+0.23*(i%3),"id":i,"rest":0.0})
+		var stations = [1040,1910,2090,3660,3810,3930]
+		var start = stations[i] if i<stations.size() else fposmod(370+i*MAP/cfg.rival_count,MAP)
+		rivals.append({"x":start,"home":start,"dir":1 if i%2 else -1,"alert":0.0,"power":1.0+0.23*(i%3),"id":i,"rest":0.0})
 
 func spawn(pos):
 	var kind = 1 if serial%3==1 else 0
@@ -105,7 +110,7 @@ func spawn(pos):
 		kind = 2
 	var home = clampf(pos,90,MAP-90)
 	people.append({"home":home,"x":home,"y":515.0+32*(serial%2),"id":serial,"kind":kind,
-		"dir":1 if serial%2 else -1,"rate":rng.randf_range(0.65,1.25),"rest":0.0,"waiting":false})
+		"dir":1 if serial%2 else -1,"rate":rng.randf_range(0.65,1.25),"rest":0.0,"waiting":false,"bank":0.0})
 	serial += 1
 
 func screen(n):
@@ -121,7 +126,10 @@ func clear_input():
 	held = -2
 	mode = "free"
 	target = {}
-	rival = {}
+	engaged.clear()
+	for r in rivals: r.alert = 0.0
+	join_wait = 0
+	warmup = 0
 	progress = 0
 
 func pick(p):
@@ -168,7 +176,7 @@ func _input(e):
 			held = -2
 			if mode=="link":
 				clear_input()
-				say("Đã ngắt kết nối")
+				say("Đã lưu tiến trình")
 		return
 	var p = e.position
 	if ended:
@@ -207,11 +215,9 @@ func _input(e):
 		target = chosen
 		mode = "link"
 		speed = 0
-		progress = 0
-		for other in rivals:
-			if other.rest<=0 and abs(other.x-target.x)<cfg.rival_range:
-				if rival.is_empty() or abs(other.x-target.x)<abs(rival.x-target.x):
-					rival = other
+		progress = chosen.bank
+		warmup = cfg.resume_delay if progress>0 else 0.0
+		flash = 0
 	held = id
 	point = p
 
@@ -230,6 +236,53 @@ func burst(p,count):
 	for i in count:
 		sparks.append({"pos":p,"v":Vector2(rng.randf_range(-155,155),rng.randf_range(-260,-100)),"life":0.85})
 
+# Alert time is continuous exposure, independent of the student's saved progress.
+func competition(dt):
+	if fever>0: return
+	join_wait = maxf(0,join_wait-dt)
+	for r in rivals:
+		if r in engaged or engaged.size()>=cfg.max_contenders: continue
+		if r.rest>0 or abs(r.x-target.x)>cfg.rival_range:
+			r.alert = 0.0
+			continue
+		r.alert += dt
+		if r.alert+0.00001<cfg.reaction_time or join_wait>0: continue
+		if engaged.is_empty():
+			mode = "duel"
+			held = -2
+			flash = 0
+			last_tap = -1
+			progress = clampf(0.29+target.bank*0.52,0.32,0.82)
+		engaged.append(r)
+		join_wait = cfg.join_delay
+
+func drop_position(d):
+	var fall = clampf(d.age/0.48,0,1)
+	return Vector2(d.x-camera,lerpf(413,569,fall*fall)+sin(d.age*5)*4)
+
+func pickups(dt):
+	for i in range(drops.size()-1,-1,-1):
+		var d = drops[i]
+		d.age += dt
+		if d.age>=cfg.heart_lifetime:
+			drops.remove_at(i)
+			continue
+		if d.age<0.48 or abs(x-d.x)>cfg.pickup_radius: continue
+		drops.remove_at(i)
+		var idx = d.level-1
+		var points = cfg.heart_points[idx] if idx<cfg.heart_points.size() else 0
+		var heal = cfg.heart_energy[idx] if idx<cfg.heart_energy.size() else 0
+		score += points
+		var before = energy
+		energy = minf(100,energy+heal)
+		burst(drop_position(d),6+d.level)
+		if fever<=0 and d.level>=cfg.early_fever_tier and charge==cfg.fever_links-1 and mode=="free":
+			charge = 0
+			fever = cfg.fever_duration
+			say("Tim lớn kích hoạt FEVER!   +%d" % points,true)
+		else:
+			say("Tim %d   +%d điểm   +%d năng lượng" % [d.level,points,roundi(energy-before)],true)
+
 func win():
 	var n = target
 	total += 1
@@ -238,8 +291,8 @@ func win():
 	chain = cfg.combo_window
 	var gain = roundi(reward(n)*(1+min(combo-1,6)*cfg.combo_multiplier)*(2 if fever>0 else 1))
 	score += gain
-	energy = minf(100,energy+cfg.energy_reward)
-	if not rival.is_empty(): rival.rest = 4
+	drops.append({"x":n.x,"level":1+engaged.size(),"age":0.0})
+	for r in engaged: r.rest = 4.0
 	burst(screen(n),16)
 	say("+%d   •   Chuỗi ×%d" % [gain,combo],true)
 	people.erase(n)
@@ -257,8 +310,10 @@ func reward(n):
 	return cfg.rewards[n.kind] if cfg.rewards.size()>n.kind else 100
 
 func lose(hit):
-	if not target.is_empty(): target.rest = 2.0
-	if not rival.is_empty(): rival.rest = 2.5
+	if not target.is_empty():
+		target.rest = 2.0
+		if not hit: target.bank = 0.0
+	for r in engaged: r.rest = 2.5
 	clear_input()
 	speed = 0
 	combo = 0
@@ -327,8 +382,12 @@ func step(dt):
 		if n.x<=maxf(60,n.home-95): n.dir = 1
 	for r in rivals:
 		r.rest = maxf(0,r.rest-dt)
-		if r==rival:
-			r.x = move_toward(r.x,target.x+sign(r.x-target.x)*100,dt*150)
+		if r in engaged:
+			var slot = engaged.find(r)
+			var side = -1 if target.x>MAP-270 else 1
+			r.x = move_toward(r.x,target.x+side*(95+slot*80),dt*190)
+		elif r.alert>0:
+			continue
 		else:
 			r.x += r.dir*dt*55
 			if r.x>=minf(MAP-60,r.home+145): r.dir = -1
@@ -355,17 +414,20 @@ func step(dt):
 			say("Né thành công!",true)
 		else:
 			lose(true)
+	pickups(dt)
 	if mode=="link":
 		var effort = cfg.effort[target.kind] if target.kind<cfg.effort.size() else 1.0
-		progress += dt*(1.8 if fever>0 else 1.0)/maxf(0.1,effort*cfg.interaction_duration)
-		if not rival.is_empty() and progress>=0.42 and fever<=0:
-			mode = "duel"
-			progress = 0.48
-			held = -2
-			flash = 0
-		elif progress>=1: win()
+		var active = maxf(0,dt-warmup)
+		warmup = maxf(0,warmup-dt)
+		target.bank = minf(1,target.bank+active*(1.8 if fever>0 else 1.0)/maxf(0.1,effort*cfg.interaction_duration))
+		progress = target.bank
+		if progress>=1: win()
+		else: competition(dt)
 	elif mode=="duel":
-		progress -= dt*0.245*cfg.rival_difficulty*rival.power
+		competition(dt)
+		var pressure = engaged[0].power
+		for i in range(1,engaged.size()): pressure += cfg.extra_pressure*engaged[i].power
+		progress -= dt*0.245*cfg.rival_difficulty*pressure
 		if progress<=0: lose(false)
 	if mode!="free" and fever<=0:
 		energy = maxf(0,energy-cfg.energy_consumption*dt)
@@ -405,11 +467,12 @@ func label(s,cx,cy,size=20,color=INK):
 	draw_string(font_bold,Vector2(round(cx-length/2),round(cy+size*0.34)),str(s),HORIZONTAL_ALIGNMENT_LEFT,-1,size,color)
 
 func heart(p,r,color):
-	var pts = PackedVector2Array()
-	for i in 32:
-		var u = TAU*i/32
-		pts.append(p+Vector2(16*pow(sin(u),3),-13*cos(u)+5*cos(2*u)+2*cos(3*u)+cos(4*u))*r/16)
-	draw_colored_polygon(pts,color)
+	# Avoid degenerate triangulation at the end of a particle's life.
+	if r<0.8: return
+	draw_circle(p+Vector2(-0.43,-0.29)*r,r*0.57,color,true,-1,true)
+	draw_circle(p+Vector2(0.43,-0.29)*r,r*0.57,color,true,-1,true)
+	draw_colored_polygon([p+Vector2(-0.91,0.02)*r,p+Vector2(0,-0.31)*r,
+		p+Vector2(0.91,0.02)*r,p+Vector2(0,1)*r],color)
 
 func meter(cx,cy,w,h,value,color,base=Color("e7deeb")):
 	box(cx,cy,w,h,base,h/2)
@@ -434,10 +497,14 @@ func _draw():
 	for r in rivals:
 		var rx = r.x-camera
 		if rx<-80 or rx>width+80: continue
-		person(Vector2(rx,465),"rival",r.id,r.dir,0.8,clock*6,"focus" if r==rival else "normal")
-		if r.rest<=0:
-			panel(rx,285,86,29,PURPLE,13)
-			label("ĐỐI THỦ",rx,285,14,PAPER)
+		person(Vector2(rx,465),"rival",r.id,r.dir,0.8,clock*6,"focus" if r in engaged else "normal")
+		if r.alert>0 and r not in engaged and engaged.size()<cfg.max_contenders:
+			panel(rx,281,64,30,PURPLE)
+			label("!",rx,276,17,PAPER)
+			meter(rx,290,49,5,r.alert/cfg.reaction_time,GOLD,INK)
+		elif r in engaged:
+			panel(rx,285,35,30,PURPLE)
+			label("!",rx,285,18,PAPER)
 	var ox = patrol_x-camera
 	if ox>=-70 and ox<width+70:
 		person(Vector2(ox,585),"patrol",3,patrol_dir,1,clock*7,"normal")
@@ -453,13 +520,16 @@ func _draw():
 			draw_arc(Vector2(nx,n.y-74),85,0,TAU,60,ROSE,4,true)
 		person(Vector2(nx,n.y),"special" if n.kind==2 else "npc",n.id,n.dir,
 			0 if sel or not started or n.waiting else 0.85,clock*5*n.rate+n.id,"happy" if sel else ("shock" if n.rest>0 else "normal"))
-		if not sel:
+		if not sel and (n.bank>0 or n.kind==2 or (mode=="free" and (near or n==hot))):
 			var col = Color("ba6400") if n.kind==2 else MINT
 			var yy = n.y-183
 			if abs(nx-px)<95 and mode=="free" and dodge<=0: yy = hero.y-241
 			panel(nx,yy,89,32,col if near else Color("635d74"),15)
+			if n.bank>0:
+				meter(nx,yy+13,77,6,n.bank,GOLD,INK)
 			heart(Vector2(nx-25,yy),9,GOLD if n.kind==2 else Color("ffb2c6"))
-			label("+"+str(reward(n)) if n.rest<=0 else "...",nx+11,yy,17,PAPER)
+			var value = ("%d%%" % floori(n.bank*100)) if n.bank>0 else "+"+str(reward(n))
+			label(value if n.rest<=0 else "...",nx+11,yy,16,PAPER)
 	if ox>=0 and ox<=width:
 		panel(ox,403,40,36,Color("d74a17"))
 		label("!",ox,402,25,PAPER)
@@ -476,16 +546,26 @@ func _draw():
 		var dest = screen(target)
 		var source = hero+Vector2(look*26,-89)
 		var duel = mode=="duel"
-		if duel: draw_line(Vector2(rival.x-camera,378),dest,PURPLE,8,true)
+		for opponent in engaged: draw_line(Vector2(opponent.x-camera,378),dest,PURPLE,7,true)
 		draw_line(source,dest,Color("fb509780"),17,true)
 		draw_line(source,dest,PAPER,7,true)
 		for i in 5:
 			heart(source.lerp(dest,fposmod(clock*0.9+i*0.2,1.0)),10,ROSE)
 		var center = clampf(dest.x,165,width-165)
-		panel(center,230,312,81,INK)
-		label("CHẠM LIÊN TỤC!" if duel else ("ĐỐI THỦ ĐANG ĐẾN!" if not rival.is_empty() and fever<=0 else "GIỮ ĐỂ KẾT NỐI"),center,213,20,PAPER)
-		meter(center,247,274,16,progress,ROSE,PURPLE if duel else Color("5e5775"))
-		if duel: draw_circle(Vector2(center-137+274*progress,247),10,PAPER)
+		panel(center,212,312,81,INK)
+		var alert = rivals.any(func(r): return r.alert>0)
+		var msg = "SẮP BỊ TRANH  •  %d%%" % floori(progress*100) if alert else "GIỮ ĐỂ KẾT NỐI"
+		if duel: msg = "CHẠM NHANH  •  %d ĐỐI THỦ" % engaged.size()
+		label(msg,center,195,19,PAPER)
+		meter(center,229,274,16,progress,ROSE,PURPLE if duel else Color("5e5775"))
+		if duel: draw_circle(Vector2(center-137+274*progress,229),10,PAPER)
+	for d in drops:
+		var pos = drop_position(d)
+		var rad = 15+d.level*5
+		if d.age>cfg.heart_lifetime-2: rad *= 0.9+0.1*sin(clock*14)
+		heart(pos,rad+3,PAPER)
+		heart(pos,rad,ROSE if d.level<3 else Color("cf4d10"))
+		label(d.level,pos.x,pos.y-2,17,PAPER)
 	for s in sparks:
 		heart(s.pos,12*s.life,Color(1,0.15,0.36,s.life))
 	hud()
@@ -530,9 +610,12 @@ func hud():
 	var hint = "Giữ trên nền để đi  •  Giữ vào sinh viên để kết nối"
 	if danger: hint = "Tuần tra đang gần!   Nhấn NÉ hoặc phím cách"
 	elif mode=="duel": hint = "Chạm nhanh để đẩy thanh hồng sang phải!"
-	elif mode=="link": hint = "Đừng thả tay!   •   Thanh đầy sẽ kết nối"
+	elif mode=="link": hint = "Nhả để lưu   •   Giữ tiếp để tranh tim lớn"
 	elif fever>0: hint = "FEVER   •   ×2 điểm   •   Miễn va chạm"
-	elif started: hint = "Giữ xa để chạy   •   Tiếp cận mục tiêu màu xám"
+	elif charge==cfg.fever_links-1 and drops.any(func(d): return d.level>=cfg.early_fever_tier):
+		hint = "Nhặt tim lớn để bật FEVER sớm"
+	elif not drops.is_empty(): hint = "Đi qua tim để lấy điểm và hồi năng lượng"
+	elif started: hint = "Giữ xa để chạy   •   Nhả sớm để lưu tiến trình"
 	var bw = minf(width-260,594)
 	panel((width-166)/2,656,bw,54,Color("bc401d") if danger and mode=="free" else INK,26)
 	label(hint,(width-166)/2,656,minf(20,bw/29),PAPER)

@@ -4,3 +4,14 @@
 
 [resource]
 script = ExtResource("1")
+rival_count = 6
+resume_delay = 0.1
+reaction_time = 0.6
+join_delay = 0.14
+extra_pressure = 0.24
+max_contenders = 3
+heart_lifetime = 10.0
+pickup_radius = 52.0
+heart_points = PackedInt32Array(25, 65, 125, 210)
+heart_energy = PackedFloat32Array(7, 14, 22, 32)
+early_fever_tier = 3

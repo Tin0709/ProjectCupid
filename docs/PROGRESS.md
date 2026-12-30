@@ -1,15 +1,25 @@
-# Project Cupid · Phase 1 · 31/12/2026
+# Project Cupid · Phase 1.5 · 31/12/2026
+
+**Bản đang chơi** — mở game/project.godot và F5. Bản này thay thế các thông số Phase 1 bên dưới. [Kỹ thuật người chơi](../research/PLAYER_TRICKS.md) · [Đo video và cân bằng](../research/GAMEPLAY_MEASUREMENTS.md) · [Concept chờ duyệt](../research/ART_DIRECTION.md).
+
+- Nhả sớm lưu riêng tiến trình trên từng NPC. Có thể chuẩn bị nhiều người, rời khu vực rồi quay lại. Cảnh báo tính theo thời gian giữ liên tục. Khi đã đấu, nhả để chạm liên tiếp. Thua làm mất tiến trình của đích đó, va chạm giữ nguyên.
+- 6 đối thủ phân bố theo cụm. Tối đa 3 người phát tia, vào lệch nhịp. Thắng cho điểm đích và rơi tim cấp 1–4. Đi qua tim trong 10 giây để hồi sức và cộng điểm. Khi đã có 2/3, nhặt tim cấp 3–4 lúc tự do để vào Fever sớm. Mở balance.tres, nhóm Timing và Heart pickups để tinh chỉnh.
+- Giảm nhãn nổi khi đang đấu. Thay hàm vẽ tim bằng hình tròn và đa giác đơn giản, bỏ hạt quá nhỏ để tránh lỗi triangulation ghi nhận sau Phase 1. Ảnh nhân vật và cảnh vẫn tạm. Chưa duyệt mỹ thuật cuối.
+- Godot 4.7.2 chạy 34 kiểm tra hồi quy và 41 kiểm tra bổ sung. Từ gốc repo dùng cùng lệnh headless bên dưới với từng script test_loop.gd và test_tricks.gd. Đã dựng lại tình huống bằng input cảm ứng mô phỏng ở 960×720, 1280×720, 1680×720. Không thấy lỗi vẽ tim trong các lượt kiểm tra mới. Chưa thử điện thoại thật hoặc bản Web.
+- Việc cần chơi thử tiếp là mức dễ đọc khi ba thanh cảnh báo chồng nhau, lợi ích nhả từng nhịp so với đấu thẳng và khả năng tích trữ tim. Chờ duyệt hướng anime người trưởng thành trước khi sản xuất artwork. Auto Sync giữ nguyên.
+
+## Lịch sử Phase 1
 
 **Đã có prototype chơi được.** Trạng thái này thay cho định hướng hội chợ trong tài liệu nghiên cứu. Người chơi là sinh viên trưởng thành tại khuôn viên đại học. Mở game/project.godot bằng Godot 4.7.2 rồi F5. Xem [điều khiển](../README.md).
 
-## Phạm vi đã triển khai
+### Phạm vi đã triển khai ở Phase 1
 
 - Một scene chính, ba khu vực nối liền trên tuyến ngang 4.800 px. Thư viện, sân trường và nhạc viện. Camera bám mượt, cây và nền cuộn khác tốc độ. Hình vẽ và hoạt ảnh tạm tự tạo bằng Canvas 2D, không chép asset hoặc mã bên thứ ba.
 - Di chuyển, giữ chọn, tranh chấp chạm nhanh, tuần tra, né và miễn nhiễm. 16 sinh viên và 5 đối thủ mặc định. Ba mức điểm 100/180/450. Số kết nối tính toàn ván, chỉ vẽ tối đa năm người theo sau để giảm che khuất.
 - Một ván 120 giây, điểm, năng lượng, combo, Fever, tạm dừng khi mất focus, kết quả, kỷ lục local và chơi lại. Các tham số chính nằm ở game/balance.tres. Mở bằng Inspector và thử lại ván mới sau khi thay đổi.
 - Logic trong main.gd, nhân vật ở actors.gd và cảnh ở campus.gd. Tách hàm vẽ để có thể thay bằng sprite sau. Không thay đổi Git Auto Sync.
 
-## Kiểm chứng
+### Kiểm chứng Phase 1
 
 Từ gốc repo chạy `/Applications/Godot.app/Contents/MacOS/Godot --headless --path game -s test_loop.gd`. Bộ thử dùng cùng main scene, mô phỏng bước thời gian và sự kiện chuột/cảm ứng, dùng file kỷ lục thử riêng. 34 kiểm tra đạt gồm đi/chạy, đổi hướng, camera, giữ/nhả, chọn ngoài tầm, tranh chấp thắng/thua, đoàn theo, va chạm, né khi đứng yên, miễn nhiễm, mục tiêu hiếm, sinh lại, Fever, hết chuỗi, pause, tải lại kỷ lục, cạn năng lượng và ba lần hết giờ/chơi lại.
 

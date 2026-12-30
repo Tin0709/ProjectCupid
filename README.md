@@ -1,11 +1,11 @@
-# Project Cupid · Phase 1
+# Project Cupid · Phase 1.5
 
 Arcade 2D trong khuôn viên đại học. Mở Godot 4.7.2, Import `game/project.godot` và nhấn **F5**. Nếu editor đã mở trước khi cập nhật, tải lại dự án để nhận main scene. Đồng hồ 120 giây bắt đầu khi thao tác lần đầu.
 
 - Giữ chuột trái hoặc một ngón trên nền để đi. Kéo xa để chạy, kéo qua phía đối diện để đổi hướng, thả để dừng.
-- Giữ sinh viên có nhãn điểm trong tầm. Nhãn xám cần đến gần. Khi xuất hiện thanh hai màu, nhả rồi chạm liên tục trong vùng chơi để đẩy màu hồng đến hết thanh. Hết phần hồng thì thua.
+- Giữ sinh viên có nhãn điểm trong tầm. Nhả sớm để lưu phần trăm riêng của từng người. Thanh vàng trên đối thủ báo thời gian trước khi họ phát tia. Khi xuất hiện thanh hai màu, nhả rồi chạm liên tục trong vùng chơi để đẩy màu hồng đến hết thanh. Hết phần hồng thì thua.
 - Nhấn **NÉ** hoặc Space trước khi chạm người tuần tra màu cam. Esc hoặc nút góc phải để tạm dừng. Chạm để tiếp tục.
-- Kết nối liên tiếp trong 8 giây để tăng combo. Mỗi 3 kết nối ngoài Fever kích hoạt 8 giây nhân đôi điểm, kết nối nhanh hơn và miễn va chạm. Dấu sao trên bản đồ chỉ mục tiêu hiếm.
+- Kết nối liên tiếp trong 8 giây để tăng combo. Đi qua tim trong 10 giây để nhận thêm điểm và năng lượng. Chỉ tính đối thủ đã phát tia khi chốt, tối đa ba. Nhặt tim cấp 3 hoặc 4 lúc tự do và đã tích 2/3 để kích hoạt sớm. Mỗi 3 kết nối ngoài Fever kích hoạt 8 giây nhân đôi điểm, kết nối nhanh hơn và miễn va chạm. Dấu sao trên bản đồ chỉ mục tiêu hiếm.
 - Hết giờ hoặc cạn năng lượng sẽ hiện kết quả. Nhấn Chơi lại, Enter hoặc R. Điểm cao lưu ở `user://cupid_record.cfg`.
 
 **Cân bằng** — mở `game/balance.tres` trong Inspector, hoặc chọn node Cupid của `main.tscn` rồi mở Cfg. Rewards và Effort theo thứ tự thường, khó, đặc biệt. Đơn vị thời gian là giây, khoảng cách là pixel logic. Mã thay thế hình nhân vật nằm trong `game/actors.gd`, bối cảnh ở `game/campus.gd`. Xem tiến độ mới nhất trước khi dùng các đề xuất nghiên cứu cũ.
@@ -15,6 +15,8 @@ Arcade 2D trong khuôn viên đại học. Mở Godot 4.7.2, Import `game/projec
 - `research/` lưu phân tích. Các bản tham khảo ở `research/references/` chỉ có trên máy này và nằm ngoài vùng import của Godot.
 
 ## Đọc tiếp
+
+[Tricks và bài tập](research/PLAYER_TRICKS.md) · [Số đo từ video](research/GAMEPLAY_MEASUREMENTS.md) · [Định hướng mỹ thuật chờ duyệt](research/ART_DIRECTION.md)
 
 1. [Tiến độ và việc tiếp theo](docs/PROGRESS.md) · [Tầm nhìn](docs/GAME_VISION.md) · [Lộ trình 48 giờ](docs/DEVELOPMENT_ROADMAP.md)
 2. [Gameplay và mốc video](research/GAMEPLAY_RESEARCH.md) · [Mỹ thuật](research/GRAPHICS_RESEARCH.md) · [Hoạt ảnh](research/ANIMATION_RESEARCH.md)
