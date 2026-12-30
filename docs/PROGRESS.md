@@ -1,6 +1,11 @@
-# Project Cupid · Phase 1.5 · 31/12/2026
+# Project Cupid · Classic Prototype · 31/12/2026
 
-**Bản đang chơi** — mở game/project.godot và F5. Bản này thay thế các thông số Phase 1 bên dưới. [Kỹ thuật người chơi](../research/PLAYER_TRICKS.md) · [Đo video và cân bằng](../research/GAMEPLAY_MEASUREMENTS.md) · [Concept chờ duyệt](../research/ART_DIRECTION.md).
+Bản đang chơi bằng F5. Xem [kết quả thử local và thông số Classic](../research/CLASSIC.md). Ưu tiên tài liệu này khi số liệu khác Phase 1.5. Đã tích hợp điều khiển trỏ chuột, camera nhìn trước, thời gian phản ứng 0,52 s và nhịp vào 0,15 s, HUD gọn, diễn hoạt theo nhịp 18 Hz, nhân vật anime và hành lang thư viện. Giữ logic cốt lõi, màn còn lại và điều khiển cảm ứng. Ba bộ thử có 34 + 41 + 22 kiểm tra. Chờ duyệt hình và playtest trên máy thật trước khi mở rộng.
+
+## Lịch sử Phase 1.5
+
+
+**Bản 1.5** — mở game/project.godot và F5. Bản này thay thế các thông số Phase 1 bên dưới. [Kỹ thuật người chơi](../research/PLAYER_TRICKS.md) · [Đo video và cân bằng](../research/GAMEPLAY_MEASUREMENTS.md) · [Concept chờ duyệt](../research/ART_DIRECTION.md).
 
 - Nhả sớm lưu riêng tiến trình trên từng NPC. Có thể chuẩn bị nhiều người, rời khu vực rồi quay lại. Cảnh báo tính theo thời gian giữ liên tục. Khi đã đấu, nhả để chạm liên tiếp. Thua làm mất tiến trình của đích đó, va chạm giữ nguyên.
 - 6 đối thủ phân bố theo cụm. Tối đa 3 người phát tia, vào lệch nhịp. Thắng cho điểm đích và rơi tim cấp 1–4. Đi qua tim trong 10 giây để hồi sức và cộng điểm. Khi đã có 2/3, nhặt tim cấp 3–4 lúc tự do để vào Fever sớm. Mở balance.tres, nhóm Timing và Heart pickups để tinh chỉnh.

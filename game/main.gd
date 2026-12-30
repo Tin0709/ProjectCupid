@@ -10,6 +10,10 @@ var camera := 0.0
 var width := 1280.0
 var clock := 0.0
 var phase_player := 0.0
+var steering := false
+var turn_left := 0.0
+var success_left := 0.0
+var pose_phase := 0.0
 var started := false
 var ended := false
 var resting := false
@@ -32,6 +36,7 @@ var serial := 0
 var respawn := 0.0
 var patrol_x := 1470.0
 var patrol_dir := -1.0
+var knocked_down := false
 var stun := 0.0
 var shield := 0.0
 var dodge := 0.0
@@ -75,6 +80,7 @@ func reset():
 	charge = 0
 	chain = 0
 	fever = 0
+	knocked_down = false
 	stun = 0
 	shield = 0
 	dodge = 0
@@ -83,6 +89,10 @@ func reset():
 	speed = 0
 	camera = 0
 	phase_player = 0
+	pose_phase = 0
+	turn_left = 0
+	success_left = 0
+	clock = 0
 	face = 1
 	clear_input()
 	flash = 0
@@ -114,7 +124,7 @@ func spawn(pos):
 	serial += 1
 
 func screen(n):
-	return Vector2(n.x-camera,n.y-78)
+	return Vector2(n.x-camera,n.y-128)
 
 func dodge_pos():
 	return Vector2(width-105,656)
@@ -123,6 +133,7 @@ func restart_pos():
 	return Vector2(width/2,495)
 
 func clear_input():
+	steering = false
 	held = -2
 	mode = "free"
 	target = {}
@@ -138,15 +149,15 @@ func pick(p):
 	for n in people:
 		var delta = p-screen(n)
 		var d = delta.length_squared()
-		var tag_y = n.y-183
-		if abs(n.x-x)<95 and mode=="free" and dodge<=0: tag_y = 322
-		var on_tag = abs(p.y-tag_y)<20 and abs(delta.x)<48
-		if (on_tag or (abs(delta.x)<52 and abs(delta.y)<83)) and d<dist:
+		if abs(delta.x)<48 and abs(delta.y)<128 and d<dist:
 			nearest = n
 			dist = d
 	return nearest
 
 func _notification(what):
+	if what==NOTIFICATION_WM_MOUSE_EXIT:
+		steering = false
+		hover = Vector2(-200,-200)
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and started and not ended:
 		resting = true
 		clear_input()
@@ -168,16 +179,22 @@ func _input(e):
 	var id = e.index if touch else -1
 	if not touch: hover = e.position
 	if e is InputEventMouseMotion or e is InputEventScreenDrag:
-		if held==id: point = e.position
+		if held==id:
+			point = e.position
+		elif not touch and held==-2 and mode=="free":
+			steering = cfg.mouse_follow and started and not resting and not ended and stun<=0 and e.position.y>=98 and e.position.y<652
+			if steering: point = e.position
 		return
 	if not touch and e.button_index!=MOUSE_BUTTON_LEFT: return
 	if not e.pressed or e.canceled:
 		if held==id:
+			steering = false
 			held = -2
 			if mode=="link":
 				clear_input()
 				say("Đã lưu tiến trình")
 		return
+	steering = false
 	var p = e.position
 	if ended:
 		if Rect2(restart_pos()-Vector2(142,40),Vector2(284,80)).has_point(p): reset()
@@ -193,11 +210,11 @@ func _input(e):
 		return
 	if stun>0: return
 	started = true
-	if p.y>614 and p.x>width-200:
-		evade()
+	if p.y>=652:
+		if p.x>width-200: evade()
 		return
 	if mode=="duel":
-		if clock-last_tap>=0.09:
+		if clock-last_tap>=cfg.tap_interval:
 			last_tap = clock
 			progress += cfg.tap_power
 			burst(screen(target),3)
@@ -210,7 +227,7 @@ func _input(e):
 			say("Chờ bạn ấy hồi sức")
 			return
 		if abs(chosen.x-x)>cfg.interaction_range:
-			say("Lại gần hơn • Giữ trên nền để đi")
+			say("Lại gần hơn để kết nối")
 			return
 		target = chosen
 		mode = "link"
@@ -252,12 +269,12 @@ func competition(dt):
 			held = -2
 			flash = 0
 			last_tap = -1
-			progress = clampf(0.29+target.bank*0.52,0.32,0.82)
+			progress = clampf(cfg.duel_base+target.bank*cfg.prep_bonus,0.32,0.82)
 		engaged.append(r)
 		join_wait = cfg.join_delay
 
 func drop_position(d):
-	var fall = clampf(d.age/0.48,0,1)
+	var fall = clampf(d.age/cfg.landing_time,0,1)
 	return Vector2(d.x-camera,lerpf(413,569,fall*fall)+sin(d.age*5)*4)
 
 func pickups(dt):
@@ -267,7 +284,7 @@ func pickups(dt):
 		if d.age>=cfg.heart_lifetime:
 			drops.remove_at(i)
 			continue
-		if d.age<0.48 or abs(x-d.x)>cfg.pickup_radius: continue
+		if d.age<cfg.landing_time or abs(x-d.x)>cfg.pickup_radius: continue
 		drops.remove_at(i)
 		var idx = d.level-1
 		var points = cfg.heart_points[idx] if idx<cfg.heart_points.size() else 0
@@ -284,6 +301,7 @@ func pickups(dt):
 			say("Tim %d   +%d điểm   +%d năng lượng" % [d.level,points,roundi(energy-before)],true)
 
 func win():
+	success_left = 0.54
 	var n = target
 	total += 1
 	combo += 1
@@ -310,6 +328,7 @@ func reward(n):
 	return cfg.rewards[n.kind] if cfg.rewards.size()>n.kind else 100
 
 func lose(hit):
+	success_left = 0
 	if not target.is_empty():
 		target.rest = 2.0
 		if not hit: target.bank = 0.0
@@ -318,6 +337,7 @@ func lose(hit):
 	speed = 0
 	combo = 0
 	energy = maxf(0,energy-cfg.energy_penalty)
+	knocked_down = hit
 	stun = cfg.penalty_duration
 	shield = stun+cfg.immunity
 	say(("Va chạm" if hit else "Thua tranh đấu")+"   −%d năng lượng" % cfg.energy_penalty)
@@ -341,6 +361,7 @@ func _process(delta):
 	$Campus.queue_redraw()
 
 func step(dt):
+	camera = clampf(camera,0,maxf(0,MAP-width))
 	if resting or ended: return
 	clock += dt
 	if not started: return
@@ -348,8 +369,9 @@ func step(dt):
 	if remaining<=0 or energy<=0:
 		finish()
 		return
-	for key in ["stun","shield","dodge","cooldown","chain","fever","flash"]:
+	for key in ["turn_left","success_left","stun","shield","dodge","cooldown","chain","fever","flash"]:
 		set(key,maxf(0,get(key)-dt))
+	if stun<=0: knocked_down = false
 	if chain<=0: combo = 0
 	for particle in sparks:
 		particle.pos += particle.v*dt
@@ -358,14 +380,25 @@ func step(dt):
 	while not sparks.is_empty() and sparks[0].life<=0: sparks.pop_front()
 	var gap = point.x+camera-x
 	var wanted = 0.0
-	if held!=-2 and mode=="free" and abs(gap)>20:
+	if (held!=-2 or steering) and mode=="free" and stun<=0 and abs(gap)>cfg.idle_radius:
 		wanted = sign(gap)*(cfg.run_speed if abs(gap)>cfg.run_distance else cfg.walk_speed)
-	speed = move_toward(speed,wanted,dt*2250)
+	var brake = abs(wanted)<abs(speed) or speed*wanted<0
+	speed = move_toward(speed,wanted,dt*(cfg.braking if brake else cfg.acceleration))
 	x = clampf(x+speed*dt,65,MAP-65)
 	if x<=65 or x>=MAP-65: speed = 0
-	phase_player += dt*abs(speed)*0.042
-	camera = lerpf(camera,clampf(x-width*0.46,0,maxf(0,MAP-width)),1-exp(-6*dt))
-	if abs(speed)>1: face = sign(speed)
+	phase_player += dt*abs(speed)*0.036
+	if floori(clock*cfg.pose_fps)!=floori((clock-dt)*cfg.pose_fps):
+		pose_phase = phase_player
+	if abs(speed)>1 and face!=sign(speed):
+		face = sign(speed)
+		turn_left = 0.11
+	# Pan only during travel. Avoid pulling a stationary actor away from the pointer.
+	if abs(speed)>1:
+		var anchor = 0.5-face*cfg.camera_lead
+		var goal = clampf(x-width*anchor,0,maxf(0,MAP-width))
+		var pan = (goal-camera)*(1-exp(-cfg.camera_response*dt))
+		var limit = abs(speed)*dt*(1.7 if abs(gap)>cfg.run_distance else 0.75)
+		camera += clampf(pan,-limit,limit)
 	var lead = x
 	for n in followers:
 		var desired = lead-face*61
@@ -385,7 +418,7 @@ func step(dt):
 		if r in engaged:
 			var slot = engaged.find(r)
 			var side = -1 if target.x>MAP-270 else 1
-			r.x = move_toward(r.x,target.x+side*(95+slot*80),dt*190)
+			r.x = move_toward(r.x,target.x+side*(103+slot*92),dt*320)
 		elif r.alert>0:
 			continue
 		else:
@@ -419,7 +452,7 @@ func step(dt):
 		var effort = cfg.effort[target.kind] if target.kind<cfg.effort.size() else 1.0
 		var active = maxf(0,dt-warmup)
 		warmup = maxf(0,warmup-dt)
-		target.bank = minf(1,target.bank+active*(1.8 if fever>0 else 1.0)/maxf(0.1,effort*cfg.interaction_duration))
+		target.bank = minf(1,target.bank+active*(cfg.fever_speed if fever>0 else 1.0)/maxf(0.1,effort*cfg.interaction_duration))
 		progress = target.bank
 		if progress>=1: win()
 		else: competition(dt)
@@ -427,7 +460,7 @@ func step(dt):
 		competition(dt)
 		var pressure = engaged[0].power
 		for i in range(1,engaged.size()): pressure += cfg.extra_pressure*engaged[i].power
-		progress -= dt*0.245*cfg.rival_difficulty*pressure
+		progress -= dt*cfg.duel_drain*cfg.rival_difficulty*pressure
 		if progress<=0: lose(false)
 	if mode!="free" and fever<=0:
 		energy = maxf(0,energy-cfg.energy_consumption*dt)
@@ -436,9 +469,9 @@ func step(dt):
 	if energy<=0: finish()
 
 # Canvas presentation. The actor renderer is replaceable independently of round logic.
-const INK = Color("292542")
-const ROSE = Color("f13e68")
-const PURPLE = Color("7745bd")
+const INK = Color("20243c")
+const ROSE = Color("c72f57")
+const PURPLE = Color("693e82")
 const MINT = Color("007a78")
 const GOLD = Color("ffc653")
 const PAPER = Color("fffaf0")
@@ -485,30 +518,27 @@ func _draw():
 		font_bold.base_font = ThemeDB.fallback_font
 		font_bold.variation_embolden = 0.65
 	var px = x-camera
+	var beat = floor(clock*cfg.pose_fps)/cfg.pose_fps
 	var look = face if target.is_empty() else (1 if target.x>=x else -1)
-	var jump = 85*sin(PI*dodge/maxf(cfg.dodge_duration,0.01))
-	var hero = Vector2(px,563-jump)
+	var hero = Vector2(px,563-85*sin(PI*dodge/maxf(cfg.dodge_duration,0.01)))
+	var duel = mode=="duel"
 	for i in range(followers.size()-1,-1,-1):
 		var n = followers[i]
-		var p = Vector2(n.x-camera,506+sin(clock*4+i)*6)
+		var p = Vector2(n.x-camera,486+sin(beat*4+i)*5)
 		if p.x<-80 or p.x>width+80: continue
-		person(p,"follower",n.id,face,0.3,clock*6+i,"happy")
-		heart(p-Vector2(0,112),8,ROSE)
+		person(p,"follower",n.id,face,0.5 if abs(speed)>1 else 0,beat*8+i,"happy")
+		heart(p-Vector2(0,170),7,ROSE)
 	for r in rivals:
 		var rx = r.x-camera
 		if rx<-80 or rx>width+80: continue
-		person(Vector2(rx,465),"rival",r.id,r.dir,0.8,clock*6,"focus" if r in engaged else "normal")
-		if r.alert>0 and r not in engaged and engaged.size()<cfg.max_contenders:
-			panel(rx,281,64,30,PURPLE)
-			label("!",rx,276,17,PAPER)
-			meter(rx,290,49,5,r.alert/cfg.reaction_time,GOLD,INK)
-		elif r in engaged:
-			panel(rx,285,35,30,PURPLE)
-			label("!",rx,285,18,PAPER)
-	var ox = patrol_x-camera
-	if ox>=-70 and ox<width+70:
-		person(Vector2(ox,585),"patrol",3,patrol_dir,1,clock*7,"normal")
-		draw_arc(Vector2(ox,570),38,0,TAU,40,Color("f26b23"),4,true)
+		var fighting = r in engaged
+		var watching = r.alert>0 and not fighting and engaged.size()<cfg.max_contenders
+		var facing = (-1 if target.x<r.x else 1) if fighting or watching else r.dir
+		person(Vector2(rx,466),"rival",r.id,facing,0 if watching or fighting or not started else 0.46,beat*5+r.id,"battle" if fighting else ("focus" if watching else "normal"))
+		if watching:
+			box(rx,200,54,24,INK,3)
+			label("!",rx,196,16,GOLD)
+			meter(rx,207,46,4,r.alert/cfg.reaction_time,GOLD,PURPLE)
 	var hot = pick(hover) if mode=="free" else {}
 	for n in people:
 		var nx = n.x-camera
@@ -516,49 +546,55 @@ func _draw():
 		var sel = n==target
 		var near = abs(n.x-x)<=cfg.interaction_range and n.rest<=0
 		if (hot==n and near) or sel:
-			draw_circle(Vector2(nx,n.y-74),84,Color("fffbe378"))
-			draw_arc(Vector2(nx,n.y-74),85,0,TAU,60,ROSE,4,true)
-		person(Vector2(nx,n.y),"special" if n.kind==2 else "npc",n.id,n.dir,
-			0 if sel or not started or n.waiting else 0.85,clock*5*n.rate+n.id,"happy" if sel else ("shock" if n.rest>0 else "normal"))
-		if not sel and (n.bank>0 or n.kind==2 or (mode=="free" and (near or n==hot))):
-			var col = Color("ba6400") if n.kind==2 else MINT
-			var yy = n.y-183
-			if abs(nx-px)<95 and mode=="free" and dodge<=0: yy = hero.y-241
-			panel(nx,yy,89,32,col if near else Color("635d74"),15)
-			if n.bank>0:
-				meter(nx,yy+13,77,6,n.bank,GOLD,INK)
-			heart(Vector2(nx-25,yy),9,GOLD if n.kind==2 else Color("ffb2c6"))
-			var value = ("%d%%" % floori(n.bank*100)) if n.bank>0 else "+"+str(reward(n))
-			label(value if n.rest<=0 else "...",nx+11,yy,16,PAPER)
-	if ox>=0 and ox<=width:
-		panel(ox,403,40,36,Color("d74a17"))
-		label("!",ox,402,25,PAPER)
+			draw_circle(Vector2(nx,n.y-142),64,Color("fff1b84a"))
+		person(Vector2(nx,n.y),"special" if n.kind==2 else "npc",n.id,(-look if sel else n.dir),
+			0 if sel or not started or n.waiting else 0.48,beat*4*n.rate+n.id,"happy" if sel else ("shock" if n.rest>0 else "normal"))
+		if not sel and (n.bank>0 or n.kind==2 or hot==n):
+			var yy = n.y-267
+			if abs(nx-px)<65: yy = minf(yy,hero.y-268)
+			if n.bank>0 or hot==n:
+				box(nx,yy,70,24,INK,3)
+				heart(Vector2(nx-22,yy),7,GOLD if n.kind==2 else Color("ff95ac"))
+				var value = ("%d%%" % floori(n.bank*100)) if n.bank>0 else "+"+str(reward(n))
+				label(value if n.rest<=0 else "...",nx+9,yy,14,PAPER if near else Color("c8bfbd"))
+				if n.bank>0: meter(nx,yy+12,68,4,n.bank,GOLD,INK)
+			else: ac_star(nx,yy,11)
+	var ox = patrol_x-camera
+	if ox>=-70 and ox<width+70:
+		person(Vector2(ox,585),"patrol",3,patrol_dir,0.55 if started else 0,beat*6,"normal")
+		if abs(patrol_x-x)<330 and fever<=0:
+			label("!",ox,313,26,ROSE)
 	if fever>0 or shield>0:
-		draw_circle(hero-Vector2(0,78),92,Color("ffd34755") if fever>0 else Color("6efff954"))
-		draw_arc(hero-Vector2(0,78),92,0,TAU,56,GOLD if fever>0 else MINT,4,true)
-	person(hero,"player",0,look,0 if speed==0 else (1.7 if abs(speed)>cfg.walk_speed else 1.0),
-		phase_player if speed!=0 else clock*3,"shock" if stun>0 else ("focus" if mode!="free" else ("happy" if flash>0 and good else "normal")))
-	if mode=="free" and dodge<=0 and stun<=0:
-		draw_colored_polygon([hero+Vector2(-10,-171),hero+Vector2(10,-171),hero+Vector2(0,-159)],ROSE)
-		panel(px,hero.y-188,72,31,ROSE)
-		label("BẠN",px,hero.y-188,16,PAPER)
-	elif mode!="free":
-		var dest = screen(target)
-		var source = hero+Vector2(look*26,-89)
-		var duel = mode=="duel"
-		for opponent in engaged: draw_line(Vector2(opponent.x-camera,378),dest,PURPLE,7,true)
-		draw_line(source,dest,Color("fb509780"),17,true)
-		draw_line(source,dest,PAPER,7,true)
-		for i in 5:
-			heart(source.lerp(dest,fposmod(clock*0.9+i*0.2,1.0)),10,ROSE)
-		var center = clampf(dest.x,165,width-165)
-		panel(center,212,312,81,INK)
-		var alert = rivals.any(func(r): return r.alert>0)
-		var msg = "SẮP BỊ TRANH  •  %d%%" % floori(progress*100) if alert else "GIỮ ĐỂ KẾT NỐI"
-		if duel: msg = "CHẠM NHANH  •  %d ĐỐI THỦ" % engaged.size()
-		label(msg,center,195,19,PAPER)
-		meter(center,229,274,16,progress,ROSE,PURPLE if duel else Color("5e5775"))
-		if duel: draw_circle(Vector2(center-137+274*progress,229),10,PAPER)
+		for i in 8:
+			var angle = beat*3+i*TAU/8
+			ac_star(px+sin(angle)*67,hero.y-115+cos(angle)*136,6)
+	var mood = "normal"
+	if knocked_down and stun>0.2: mood="down"
+	elif stun>0: mood="fail"
+	elif duel: mood="battle"
+	elif mode=="link": mood="focus"
+	elif success_left>0: mood="success"
+	elif turn_left>0: mood="turn"
+	var gait = 0 if abs(speed)<1 else (1.0 if abs(speed)>cfg.walk_speed else 0.58)
+	person(hero,"player",0,look,gait,pose_phase if gait>0 else beat*3,mood)
+	if mode!="free":
+		var dest = Vector2(target.x-camera,target.y-207)
+		var source = hero+Vector2(look*(24 if duel else 16),-219)
+		for opponent in engaged:
+			var start = Vector2(opponent.x-camera+24*sign(target.x-opponent.x),247)
+			draw_line(start,dest,PURPLE,6,true)
+			draw_line(start,dest,Color("e3bfff"),2,true)
+		draw_line(source,dest,Color("cf214c99"),10,true)
+		draw_line(source,dest,PAPER,3,true)
+		for i in 3: heart(source.lerp(dest,fposmod(beat*1.45+i/3.0,1.0)),7,ROSE)
+		var center = clampf(dest.x,160,width-160)
+		box(center,139,290,48,INK,5)
+		var msg = "KẾT NỐI    %d%%" % floori(progress*100)
+		if warmup>0: msg="NỐI LẠI"
+		if duel: msg = "%d ĐỐI THỦ     •     TIM CẤP %d" % [engaged.size(),1+engaged.size()]
+		label(msg,center,130,15,PAPER)
+		meter(center,150,264,10,progress,ROSE,PURPLE if duel else Color("51556a"))
+		if duel: draw_circle(Vector2(center-132+264*progress,150),6,PAPER)
 	for d in drops:
 		var pos = drop_position(d)
 		var rad = 15+d.level*5
@@ -573,41 +609,38 @@ func _draw():
 
 func hud():
 	var mid = width/2
-	var slim = width<1090
-	var left = 143 if slim else 177
-	panel(left,57,left*2-48,68)
-	heart(Vector2(58,54),21,ROSE)
-	label("NĂNG LƯỢNG",left+5,43,15)
-	label(str(ceili(energy)),left*2-58,43,16,ROSE)
-	meter(left+29,68,left*2-156,13,energy/100.0,ROSE)
-	panel(mid,58,163,72,INK,32)
-	label("%02d:%02d" % [ceili(remaining)/60,ceili(remaining)%60],mid,57,36,GOLD if remaining<15 else PAPER)
-	panel(width-217,57,235,68)
-	label("ĐIỂM",width-273,43,14,MINT)
-	label(str(score),width-273,70,24)
-	draw_line(Vector2(width-211,38),Vector2(width-211,77),Color("ded5d7"),2)
-	heart(Vector2(width-184,56),12,ROSE)
-	label(str(total),width-141,57,23)
-	panel(width-55,57,58,60,INK)
-	for d in [-5,5]: box(width-55+d,57,6,23,PAPER,3)
-	panel(124,121,195,37,ROSE if fever>0 else INK)
-	label("FEVER",70,121,15,PAPER)
-	meter(158,121,100,11,fever/maxf(0.01,cfg.fever_duration) if fever>0 else float(charge)/cfg.fever_links,GOLD,Color("645774"))
-	if combo>1: label("×%d" % combo,251,121,24,INK)
+	var rose = Color("ff8197")
+	var brass = Color("dcba76")
+	box(mid,42,width,84,INK,0)
+	box(mid,83,width,2,brass,0)
+	label("NĂNG LƯỢNG",89,23,15,PAPER)
+	label(ceili(energy),235,23,16,rose)
+	meter(140,48,224,12,energy/100.0,rose,Color("454960"))
+	label("FEVER",303,23,15,GOLD if fever>0 else PAPER)
+	if fever>0:
+		meter(307,48,80,10,fever/cfg.fever_duration,GOLD)
+	else:
+		for i in cfg.fever_links:
+			heart(Vector2(270+(i+0.5)*78/cfg.fever_links,48),minf(9,34.0/cfg.fever_links),rose if i<charge else Color("686b80"))
+	label("%02d:%02d" % [ceili(remaining)/60,ceili(remaining)%60],mid,35,35,GOLD if remaining<15 else PAPER)
 	var zone = ["Thư viện","Sân trường","Nhạc viện"][mini(2,int(x/1600))]
-	panel(width-134,121,212,37,INK)
-	label(zone,width-184,121,15,PAPER)
-	var origin = width-126
-	box(origin+40,121,80,4,Color("9489a1"))
-	for student in people:
-		if student.kind==2: ac_star(origin+80*student.x/MAP,121,9)
-	draw_circle(Vector2(origin+80*x/MAP,121),6,ROSE,true,-1,true)
+	label(zone,mid,66,14,brass)
+	for side in [-1,1]:
+		var origin = mid+side*90
+		box(origin,37,36,1,brass,0)
+		ac_star(origin+side*20,37,5)
+	label("ĐIỂM",width-292,24,14,brass)
+	label("%07d" % score,width-292,51,24,PAPER)
+	heart(Vector2(width-196,39),11,rose)
+	label(total,width-169,39,19,PAPER)
+	if combo>1: label("×%d" % combo,width-116,39,18,GOLD)
+	for offset in [-5,5]: box(width-49+offset,40,5,21,PAPER,1)
 	if flash>0 and mode=="free":
-		panel(mid,185,410,48,MINT if good else INK)
-		label(notice,mid,185,18,PAPER)
+		box(mid,126,410,38,INK,4)
+		label(notice,mid,126,17,brass if good else PAPER)
 	var closing = (speed-patrol_dir*cfg.patrol_speed)*sign(patrol_x-x)
 	var danger = closing>0 and abs(patrol_x-x)<minf(410,55+closing*cfg.dodge_duration*0.95) and shield<=0 and dodge<=0 and fever<=0
-	var hint = "Giữ trên nền để đi  •  Giữ vào sinh viên để kết nối"
+	var hint = "Nhấn nền để bắt đầu   •   Giữ sinh viên để kết nối"
 	if danger: hint = "Tuần tra đang gần!   Nhấn NÉ hoặc phím cách"
 	elif mode=="duel": hint = "Chạm nhanh để đẩy thanh hồng sang phải!"
 	elif mode=="link": hint = "Nhả để lưu   •   Giữ tiếp để tranh tim lớn"
@@ -615,12 +648,16 @@ func hud():
 	elif charge==cfg.fever_links-1 and drops.any(func(d): return d.level>=cfg.early_fever_tier):
 		hint = "Nhặt tim lớn để bật FEVER sớm"
 	elif not drops.is_empty(): hint = "Đi qua tim để lấy điểm và hồi năng lượng"
-	elif started: hint = "Giữ xa để chạy   •   Nhả sớm để lưu tiến trình"
-	var bw = minf(width-260,594)
-	panel((width-166)/2,656,bw,54,Color("bc401d") if danger and mode=="free" else INK,26)
-	label(hint,(width-166)/2,656,minf(20,bw/29),PAPER)
-	panel(width-105,656,154,60,Color("756d88") if cooldown>0 else ROSE,29)
-	label("NÉ" if cooldown<=0 else "%.1f s" % cooldown,width-105,655,24,PAPER)
+	elif started: hint = "Đưa trỏ ra xa để chạy   •   Nhả sớm để lưu tiến trình"
+	box(mid,686,width,68,INK,0)
+	box(mid,652,width,2,brass,0)
+	box(107,686,154,3,Color("77788a"))
+	for student in people:
+		if student.kind==2: ac_star(30+154*student.x/MAP,686,8)
+	draw_circle(Vector2(30+154*x/MAP,686),5,rose,true,-1,true)
+	label(hint,mid+14,686,minf(18,(width-390)/29),GOLD if danger else PAPER)
+	box(width-100,686,130,38,Color("454960") if cooldown>0 else ROSE,5)
+	label("NÉ" if cooldown<=0 else "%.1f s" % cooldown,width-100,686,18,PAPER)
 
 func overlay():
 	var mid = width/2

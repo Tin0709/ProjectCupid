@@ -1,9 +1,9 @@
-# Project Cupid · Phase 1.5
+# Project Cupid · Classic Prototype
 
 Arcade 2D trong khuôn viên đại học. Mở Godot 4.7.2, Import `game/project.godot` và nhấn **F5**. Nếu editor đã mở trước khi cập nhật, tải lại dự án để nhận main scene. Đồng hồ 120 giây bắt đầu khi thao tác lần đầu.
 
-- Giữ chuột trái hoặc một ngón trên nền để đi. Kéo xa để chạy, kéo qua phía đối diện để đổi hướng, thả để dừng.
-- Giữ sinh viên có nhãn điểm trong tầm. Nhả sớm để lưu phần trăm riêng của từng người. Thanh vàng trên đối thủ báo thời gian trước khi họ phát tia. Khi xuất hiện thanh hai màu, nhả rồi chạm liên tục trong vùng chơi để đẩy màu hồng đến hết thanh. Hết phần hồng thì thua.
+- Nhấn nền để bắt đầu, sau đó rê chuột để đi. Đưa trỏ xa để chạy, gần nhân vật để dừng. Trên cảm ứng, giữ và kéo trên nền.
+- Giữ vào sinh viên áo xanh hoặc đích hiếm áo vàng trong tầm. Nhả sớm để lưu phần trăm riêng của từng người. Thanh vàng trên đối thủ báo thời gian trước khi họ phát tia. Khi xuất hiện thanh hai màu, nhả rồi chạm liên tục trong vùng chơi để đẩy màu hồng đến hết thanh. Hết phần hồng thì thua.
 - Nhấn **NÉ** hoặc Space trước khi chạm người tuần tra màu cam. Esc hoặc nút góc phải để tạm dừng. Chạm để tiếp tục.
 - Kết nối liên tiếp trong 8 giây để tăng combo. Đi qua tim trong 10 giây để nhận thêm điểm và năng lượng. Chỉ tính đối thủ đã phát tia khi chốt, tối đa ba. Nhặt tim cấp 3 hoặc 4 lúc tự do và đã tích 2/3 để kích hoạt sớm. Mỗi 3 kết nối ngoài Fever kích hoạt 8 giây nhân đôi điểm, kết nối nhanh hơn và miễn va chạm. Dấu sao trên bản đồ chỉ mục tiêu hiếm.
 - Hết giờ hoặc cạn năng lượng sẽ hiện kết quả. Nhấn Chơi lại, Enter hoặc R. Điểm cao lưu ở `user://cupid_record.cfg`.
@@ -16,7 +16,9 @@ Arcade 2D trong khuôn viên đại học. Mở Godot 4.7.2, Import `game/projec
 
 ## Đọc tiếp
 
-[Tricks và bài tập](research/PLAYER_TRICKS.md) · [Số đo từ video](research/GAMEPLAY_MEASUREMENTS.md) · [Định hướng mỹ thuật chờ duyệt](research/ART_DIRECTION.md)
+[Classic · đo bản local, thông số mới, bài tập và giới hạn](research/CLASSIC.md)
+
+[Tricks và bài tập](research/PLAYER_TRICKS.md) · [Số đo từ video](research/GAMEPLAY_MEASUREMENTS.md) · [Định hướng mỹ thuật Phase 1.5](research/ART_DIRECTION.md)
 
 1. [Tiến độ và việc tiếp theo](docs/PROGRESS.md) · [Tầm nhìn](docs/GAME_VISION.md) · [Lộ trình 48 giờ](docs/DEVELOPMENT_ROADMAP.md)
 2. [Gameplay và mốc video](research/GAMEPLAY_RESEARCH.md) · [Mỹ thuật](research/GRAPHICS_RESEARCH.md) · [Hoạt ảnh](research/ANIMATION_RESEARCH.md)

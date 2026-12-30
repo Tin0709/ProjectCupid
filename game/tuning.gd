@@ -45,3 +45,18 @@ extends Resource
 @export var heart_points := PackedInt32Array([25,65,125,210])
 @export var heart_energy := PackedFloat32Array([7,14,22,32])
 @export_range(1,4) var early_fever_tier := 3
+
+@export_group("Classic")
+@export var mouse_follow := true
+@export_range(4,64) var idle_radius := 22.0
+@export_range(500,9000) var acceleration := 3450.0
+@export_range(500,9000) var braking := 4800.0
+@export_range(0,0.20,0.01) var camera_lead := 0.14
+@export_range(1,20) var camera_response := 8.0
+@export_range(8,60) var pose_fps := 18
+@export_range(0.05,1,0.01) var landing_time := 0.48
+@export_range(0.02,0.3,0.01) var tap_interval := 0.09
+@export_range(0,1,0.01) var duel_base := 0.29
+@export_range(0,1,0.01) var prep_bonus := 0.52
+@export_range(0.05,1,0.005) var duel_drain := 0.245
+@export_range(1,3,0.1) var fever_speed := 1.8
