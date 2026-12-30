@@ -15,3 +15,30 @@ Mở Godot 4.7.2 → Import → chọn `game/project.godot`. Dự án trống, c
 3. [Kiến trúc đề xuất](research/TECHNICAL_RECOMMENDATIONS.md) · [Mười kho mã nguồn](research/OPEN_SOURCE_REFERENCES.md) · [Nguồn tra cứu](research/SOURCES.md)
 
 Kiểm tra import trên máy này từ thư mục gốc bằng `/Applications/Godot.app/Contents/MacOS/Godot --headless --path game --import`. Không chạy lệnh này trên thư mục tham khảo.
+
+## Đồng bộ Git tự động trên máy của Tin
+
+[GitHub ProjectCupid](https://github.com/Tin0709/ProjectCupid) dùng nhánh main. LaunchAgent người dùng `com.tin0709.projectcupid.autosync` chạy sau đăng nhập, độc lập với Terminal, VS Code và Codex. Khi máy thức, launchd gọi một lượt mỗi 10 giây. Giữa các lượt, `state = not running` là bình thường nếu job vẫn loaded, runs tăng và lần trước thoát thành công. Khi ngủ hoặc đăng xuất, lượt tiếp theo chờ máy thức hoặc đăng nhập.
+
+Chạy từ thư mục gốc ProjectCupid trên máy này.
+
+```sh
+tools/git-autosync/control start
+tools/git-autosync/control stop
+tools/git-autosync/control restart
+tools/git-autosync/control status
+tools/git-autosync/control logs
+tools/git-autosync/control uninstall
+```
+
+Stop dỡ job trong phiên hiện tại. Uninstall gỡ cả plist và bản cài, giữ mã trong repo, log và cờ tạm dừng an toàn. Cài lại bằng `tools/git-autosync/control install`. Cần Xcode hoặc Command Line Tools, Git, Python hệ thống và quyền Desktop cho ProjectCupidSync. Bản cài cố định tại máy Tin, clone trên máy khác không tự kích hoạt. Install biên dịch trình khởi chạy nhỏ, chép worker riêng và nạp LaunchAgent. Restart không cập nhật mã đã cài.
+
+### Những gì được đồng bộ
+
+- Lưu file có thể tạo checkpoint và push ngay trong lượt sau, kể cả công việc chưa hoàn chỉnh. Khi cần kiểm tra trước khi đưa lên GitHub, dừng service trước khi sửa. Checkpoint dùng Git plumbing với index riêng và khóa độc quyền, không chạy hook pre-commit hay bộ test dự án. Không có thay đổi thì không tạo commit.
+- Chỉ main và URL HTTPS đã định. Bỏ qua index đang stage, branch khác, merge, cherry-pick, rebase, revert, bisect hoặc lock. Không pull, reset, rebase, ép đẩy hay tự sửa xung đột. Không cần AI hoặc API. Dùng xác thực Git hiện có, tắt prompt tương tác.
+- Trước thay đổi hoặc push, kiểm tra main trên server. Khi rảnh kiểm tra remote khoảng 5 phút một lần. Lỗi kết nối hoặc xác thực vẫn giữ checkpoint local, thử lại sau 10, 20, 40 giây rồi tăng dần đến 15 phút. Nếu có lịch sử mới bên ngoài, job tạo cờ paused. Xem `git fetch origin` và `git log --left-right --oneline main...origin/main` để chẩn đoán. Chỉ sau khi chủ repo giải quyết và kiểm tra xong mới dùng `tools/git-autosync/control resume`. Restart không xóa cờ.
+- Mỗi file tối đa 20 MiB cho đồng bộ tự động. Kiểm tra đường dẫn, dạng file, chuỗi credential và nội dung mới trong các commit chờ push. Link, repo lồng, archive, binary ngoài danh sách asset hoặc dấu hiệu bí mật sẽ chặn lượt. Xem logs, kiểm tra file và xử lý thủ công. Nếu bí mật đã vào lịch sử, thu hồi ngay và rà toàn bộ commit chờ push. Xóa ở commit sau chưa đủ. Bộ lọc có thể báo nhầm hoặc bỏ sót, nhất là metadata và chuỗi lạ. Luôn giữ bí mật ngoài repo.
+- Log và trạng thái ở `~/Library/Application Support/ProjectCupidSync/`. Log sync.log xoay khi đạt 512 KiB, giữ 3 bản cũ. Plist ở `~/Library/LaunchAgents/com.tin0709.projectcupid.autosync.plist`. Không cần tạo checkpoint thủ công khi service hoạt động.
+
+Kiểm thử cô lập bằng `/usr/bin/python3 -B tools/git-autosync/test_sync.py`. Repo tạm dùng remote trên đĩa, không push lên GitHub.

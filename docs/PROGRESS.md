@@ -1,6 +1,6 @@
 # Bàn giao ngày 31/12/2026
 
-**Đã xong phần chuẩn bị.** Repo local độc lập trên main, commit khởi tạo c9e12e1. Godot 4.7.2 import được cấu hình trống. Không có scene, script game, plugin đã cài hay remote của repo chính.
+**Đã xong phần chuẩn bị.** Repo local độc lập trên main, commit khởi tạo c9e12e1. Godot 4.7.2 import được cấu hình trống. Không có scene, script game hay plugin đã cài. Repo chính đã nối GitHub qua origin/main.
 
 - Đã phân tích gameplay và biến thể, xem các mốc video, ghi giả thuyết và cách thử.
 - Đã so sánh đồ họa, hoạt ảnh, công cụ và cách dùng AI có giới hạn.

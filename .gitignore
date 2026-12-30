@@ -18,3 +18,55 @@ export_credentials.cfg
 /game/android/build/
 /research/references/*/*
 !/research/references/*/.gitkeep
+
+# Local tools, caches and editor backups
+__pycache__/
+*.py[cod]
+.cache/
+.tmp/
+temp/
+*.swp
+*.swo
+*~
+*.bak
+*.orig
+.idea/
+.vscode/
+.sconsign*
+# Godot exports and packaged builds
+/game/bin/
+/game/export/
+/exports/
+*.apk
+*.aab
+*.ipa
+*.pck
+*.dmg
+*.app/
+*.xcarchive/
+# Credentials and local configuration
+*.pem
+*.key
+*.pfx
+*.p8
+*.cer
+*.der
+*.kdbx
+*.token
+*.secret
+*.env
+.netrc
+.npmrc
+credentials.*
+secrets.*
+id_rsa*
+id_ed25519*
+google-services.json
+GoogleService-Info.plist
+# Downloaded reference material
+/research/references/**
+!/research/references/*/
+!/research/references/*/.gitkeep
+/research/downloads/
+/research/cache/
+/research/raw/

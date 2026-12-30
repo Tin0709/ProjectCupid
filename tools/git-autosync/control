@@ -1,0 +1,101 @@
+#!/usr/bin/python3 -B
+"""Manage the current user's launchd timer. The installed worker is a snapshot."""
+import os
+from pathlib import Path
+import plistlib
+import shutil
+import subprocess
+import sys
+import time
+
+os.umask(0o077)
+label='com.tin0709.projectcupid.autosync'
+domain='gui/'+str(os.getuid())
+job=domain+'/'+label
+data=Path.home()/'Library/Application Support/ProjectCupidSync'
+plist=Path.home()/'Library/LaunchAgents'/(label+'.plist')
+worker=data/'autosync.py'
+log=data/'sync.log'
+app=data/'ProjectCupidSync.app'
+executable=app/'Contents/MacOS/ProjectCupidSync'
+def bundle():
+    executable.parent.mkdir(parents=True,exist_ok=True)
+    info=dict(CFBundleIdentifier=label,CFBundleName='ProjectCupidSync',CFBundleVersion='1',
+              CFBundleExecutable='ProjectCupidSync',CFBundlePackageType='APPL',LSUIElement=True,
+              NSDesktopFolderUsageDescription='Check Git changes only in Desktop/Dev/ProjectCupid and sync main to GitHub.')
+    (app/'Contents/Info.plist').write_bytes(plistlib.dumps(info))
+    subprocess.run(['/usr/bin/xcrun','--sdk','macosx','clang','-Os','-framework','Foundation','-fobjc-arc',
+                    str(Path(__file__).with_name('Launcher.m')),'-o',str(executable)],check=True)
+    subprocess.run(['/usr/bin/codesign','--force','--sign','-',str(app)],check=True)
+def ctl(*args,check=True):
+    return subprocess.run(['/bin/launchctl',*args],check=check,capture_output=True,text=True)
+
+def stop():
+    if ctl('print',job,check=False).returncode==0:
+        (data/'stopping').touch()
+        for _ in range(120):
+            if 'state = running' not in ctl('print',job,check=False).stdout:
+                break
+            time.sleep(1)
+        else:
+            raise SystemExit('Worker busy. Try stop again later.')
+        ctl('bootout',job)
+        for _ in range(50):
+            if ctl('print',job,check=False).returncode:
+                break
+            time.sleep(.1)
+    print('Stopped',label)
+
+def start():
+    if not plist.exists() or not worker.exists():
+        raise SystemExit('Run install first')
+    (data/'stopping').unlink(missing_ok=True)
+    if ctl('print',job,check=False).returncode:
+        ctl('enable',job)
+        ctl('bootstrap',domain,str(plist))
+    print('Loaded',label)
+
+op=sys.argv[1] if len(sys.argv)==2 else ''
+if op=='install':
+    data.mkdir(parents=True,exist_ok=True)
+    plist.parent.mkdir(parents=True,exist_ok=True)
+    stop()
+    shutil.copyfile(Path(__file__).with_name('autosync.py'),worker)
+    bundle()
+    config=dict(Label=label,ProgramArguments=[str(executable)],
+                StartInterval=10,RunAtLoad=True,ProcessType='Background',Nice=10,
+                EnvironmentVariables={'PATH':'/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin:/usr/local/bin'})
+    plist.write_bytes(plistlib.dumps(config))
+    start()
+elif op=='stop':
+    stop()
+elif op=='start':
+    start()
+elif op in ('restart','resume'):
+    stop()
+    if op=='resume':
+        (data/'paused').unlink(missing_ok=True)
+        (data/'retry.json').unlink(missing_ok=True)
+    start()
+elif op=='status':
+    info=ctl('print',job,check=False)
+    print(label,'loaded' if not info.returncode else 'not loaded')
+    for line in info.stdout.splitlines():
+        if line.startswith(('\tstate =','\truns =','\tpid =','\tlast exit code =','\trun interval =')):
+            print(line.strip())
+    for name in ['status','paused','retry.json','stopping']:
+        if (data/name).exists():
+            print(name,(data/name).read_text().strip())
+    print('Log:',log)
+elif op=='logs':
+    if log.exists():
+        subprocess.run(['/usr/bin/tail','-n','60',str(log)],check=True)
+elif op=='uninstall':
+    stop()
+    for p in [plist,worker,data/'stopping',data/'status',data/'worker.lock',data/'retry.json']:
+        p.unlink(missing_ok=True)
+    if app.exists():
+        shutil.rmtree(app)
+    print('Uninstalled. Logs and any safety pause retained at',data)
+else:
+    raise SystemExit('control install|start|stop|restart|status|logs|resume|uninstall')
