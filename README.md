@@ -1,10 +1,12 @@
-# Project Cupid · Classic Prototype
+# Project Cupid · Modern Anime Preview
+
+F5 mở bản Anime. Nhấn **M** để so với Classic trong cùng lượt. Trên bản Anime, mục tiêu hiếm có sao vàng và người tuần tra có biển cảnh báo dưới chân. [Chi tiết hình ảnh và kiểm tra](docs/MODERN.md).
 
 Arcade 2D trong khuôn viên đại học. Mở Godot 4.7.2, Import `game/project.godot` và nhấn **F5**. Nếu editor đã mở trước khi cập nhật, tải lại dự án để nhận main scene. Đồng hồ 120 giây bắt đầu khi thao tác lần đầu.
 
 - Nhấn nền để bắt đầu, sau đó rê chuột để đi. Đưa trỏ xa để chạy, gần nhân vật để dừng. Trên cảm ứng, giữ và kéo trên nền.
-- Giữ vào sinh viên áo xanh hoặc đích hiếm áo vàng trong tầm. Nhả sớm để lưu phần trăm riêng của từng người. Thanh vàng trên đối thủ báo thời gian trước khi họ phát tia. Khi xuất hiện thanh hai màu, nhả rồi chạm liên tục trong vùng chơi để đẩy màu hồng đến hết thanh. Hết phần hồng thì thua.
-- Nhấn **NÉ** hoặc Space trước khi chạm người tuần tra màu cam. Esc hoặc nút góc phải để tạm dừng. Chạm để tiếp tục.
+- Giữ vào sinh viên hoặc đích hiếm trong tầm. Nhả sớm để lưu phần trăm riêng của từng người. Thanh vàng trên đối thủ báo thời gian trước khi họ phát tia. Khi xuất hiện thanh hai màu, nhả rồi chạm liên tục trong vùng chơi để đẩy màu hồng đến hết thanh. Hết phần hồng thì thua.
+- Nhấn **NÉ** hoặc Space trước khi chạm người tuần tra. Esc hoặc nút góc phải để tạm dừng. Chạm để tiếp tục.
 - Kết nối liên tiếp trong 8 giây để tăng combo. Đi qua tim trong 10 giây để nhận thêm điểm và năng lượng. Chỉ tính đối thủ đã phát tia khi chốt, tối đa ba. Nhặt tim cấp 3 hoặc 4 lúc tự do và đã tích 2/3 để kích hoạt sớm. Mỗi 3 kết nối ngoài Fever kích hoạt 8 giây nhân đôi điểm, kết nối nhanh hơn và miễn va chạm. Dấu sao trên bản đồ chỉ mục tiêu hiếm.
 - Hết giờ hoặc cạn năng lượng sẽ hiện kết quả. Nhấn Chơi lại, Enter hoặc R. Điểm cao lưu ở `user://cupid_record.cfg`.
 

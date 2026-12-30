@@ -180,4 +180,3 @@ func _draw():
 	else: piece("jacket","jacket",waist,Vector2(251,379),lean,.406,.392)
 	piece("face","face%d"%(expression if expression>=0 else pose),neck,Vector2(326,484) if male else Vector2(310,470),tilt,.226 if male else .229,.244 if male else .249)
 	draw_arm(true,waist+shoulder.rotated(lean),lean)
-
