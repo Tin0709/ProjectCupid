@@ -114,50 +114,74 @@ func raw_foot(i):
 		v.x-=17*rest
 	return v
 
-# Render-only dodge. The game owns the timer, immunity and horizontal velocity.
-var jump_air = 0.0
-var jump_bend = 0.0
-var jump_time = 0.0
+# Only the render rig reads this clock. Patrol immunity stays with the game.
+var jump_time = 1.0
 var jump_feet = []
 var arm_offset = 0.0
-var jump_cycle = 0.0
+var jump_bend = 0.0
+var jump_air = 0.0
 
 func jump_pose(remaining,duration):
+	var previous = jump_time
 	jump_time = clampf(1.-remaining/maxf(duration,.01),0.,1.)
 	var t = jump_time
-	var flight = clampf((t-.13)/.68,0.,1.)
-	jump_air = 4.*flight*(1.-flight)
-	jump_bend = sin(PI*clampf(t/.13,0.,1.)) if t<.13 else sin(PI*clampf((t-.81)/.19,0.,1.))
-	# Unwrap the gait across phase zero. Only choose a new arc while its
-	# weight is zero or the arms have already reached the airborne pose.
-	var delta = .42+.16*t-phase
-	if jump_air<=.001 or jump_air>=.82:
+	# 55 ms to load, then extend into a ballistic arc. Sink fastest at impact.
+	var launch = .115
+	var contact = .705
+	var u = clampf((t-launch)/(contact-launch),0.,1.)
+	jump_air = 4.*u*(1.-u)
+	var load = smoothstep(0.,.064,t)*(1.-pow(clampf((t-.064)/.051,0.,1.),2))
+	var land = clampf((t-contact)/.092,0.,1.)
+	var absorb = (2.*land-land*land)*(1.-smoothstep(.797,1.,t))
+	jump_bend = 11.*load+lerpf(18.,9.,mix_pose.z)*absorb
+	position.y += jump_bend-105.*jump_air
+	z_index = 1 if jump_air>.01 else 0
+	# Meet the ground on the leading foot, then resume the live stride.
+	if previous<.41 and t>=.41 and mix_pose.y+mix_pose.z>.5:
+		# Hide the phase correction while the airborne pose fully owns the limbs.
+		var stride = lerpf(300.,620.,mix_pose.z)*stride_scale*absf(scale.x)
+		phase = fposmod(.5-(contact-t)*duration*last_speed/stride,1.)
+		offsets.fill(0.)
+		locks.fill(false)
+	var delta = .37+.21*u-phase
+	if t<.055 or (t>.29 and t<.53):
 		arm_offset = wrapf(delta,-.5,.5)
 	else:
 		arm_offset += wrapf(delta-arm_offset,-.5,.5)
-	jump_cycle = phase+arm_offset*smoothstep(0.,.82,jump_air)
-	position.y += 14*jump_bend-99*jump_air
-	z_index = 1 if jump_air>.01 else 0
 
 func foot(i):
 	if jump_feet.is_empty(): return super(i)
 	return jump_feet[i]
 
 func draw_jump():
-	# Sample a counter-swing without stopping the underlying gait or its foot locks.
 	var gait = mix_pose
 	var cycle = phase
-	var tuck = smoothstep(0.,.82,jump_air)
+	var t = jump_time
+	var speed_mix = gait.y+gait.z
+	var gather = smoothstep(.09,.34,t)
+	var extend = smoothstep(.40,.675,t)
+	var blend = smoothstep(.035,.16,t)*(1.-smoothstep(.705-.095*speed_mix,.865-.136*speed_mix,t))
 	var feet = [super.foot(0),super.foot(1)]
 	for i in 2:
-		var pose = Vector3(-115,-159,.98) if i==0 else Vector3(64,-145,.28)
-		pose.y += (jump_time-.47)*(65 if i else -38)
-		feet[i] = feet[i].lerp(pose,tuck)
-		feet[i].y -= 14*jump_bend/absf(scale.y)
+		var rear = i==0
+		var push = Vector3(-46,-65,.26) if rear else Vector3(22,-53,.05)
+		var apex = Vector3(-114-35*speed_mix,-151,.98) if rear else Vector3(60,-166,.38)
+		var reach = Vector3(-47,-62,.21).lerp(Vector3(-150,-162,1.05),speed_mix) if rear else Vector3(43+57*speed_mix,-51,0.)
+		var pose = push.lerp(apex,gather).lerp(reach,extend)
+		feet[i] = feet[i].lerp(pose,blend)
+		feet[i].y = minf(feet[i].y,roll(0,feet[i].z).y)-jump_bend/absf(scale.y)
 	jump_feet = feet
-	mix_pose = gait.lerp(Vector4(.23,0,.77,0),tuck)
-	phase = jump_cycle
+	var swing = smoothstep(.055,.275,t)*(1.-smoothstep(.53,.79,t))
+	var drive = .85-.48*extend+.15*speed_mix
+	mix_pose = gait.lerp(Vector4(1.-drive,0,drive,0),swing)
+	phase = cycle+arm_offset*swing
+	var brace = (1.-speed_mix)*jump_bend/18.
+	mix_pose = mix_pose.lerp(Vector4(.58,0,.42,0),brace)
+	phase = lerp_angle(phase*TAU,.085*TAU,brace)/TAU
+	var saved_wind = wind
+	wind += .27*sin(TAU*(t-.27))*sin(PI*t)
 	super._draw()
+	wind = saved_wind
 	phase = cycle
 	mix_pose = gait
 	jump_feet = []
