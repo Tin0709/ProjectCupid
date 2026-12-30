@@ -1,0 +1,301 @@
+Chúng ta sẽ bắt đầu một dự án game hoàn toàn mới với tên tạm thời là Project Cupid.
+
+Mục tiêu là phát triển một tựa game 2D arcade lấy cảm hứng từ School Flirting Game cổ điển, với gameplay thú vị, đồ họa đẹp, animation mượt mà và khả năng phát hành trên Mobile và Web.
+
+Engine dự kiến: Godot 4.
+
+Đây là một dự án nhỏ với thời gian phát triển dự kiến 48 giờ và ngân sách khoảng 10% quota Codex Pro hiện tại. Vì vậy hãy làm việc chủ động, hiệu quả và tránh lãng phí usage.
+
+Trong giai đoạn này, chúng ta chỉ tập trung vào setup project và research, chưa bắt đầu lập trình game.
+
+==================================================
+1. SETUP PROJECT VÀ GIT
+==================================================
+
+- Khởi tạo Git repository trong thư mục hiện tại.
+- Sử dụng main làm branch mặc định.
+- Thiết lập .gitignore phù hợp với Godot 4.
+- Tạo README.md và AGENTS.md.
+- Thiết lập cấu trúc thư mục project sạch sẽ, dễ quản lý và mở rộng.
+- Tạo initial commit.
+- Chưa cần tạo remote repository hay push lên GitHub.
+- Dự án này hoàn toàn độc lập với GameAssetFactory.
+
+==================================================
+2. RESEARCH GAMEPLAY SCHOOL FLIRTING
+==================================================
+
+Hãy chủ động tìm kiếm trên Internet và nghiên cứu sâu về School Flirting Game, bao gồm các phiên bản liên quan, gameplay video, walkthrough, hướng dẫn chơi, bài viết phân tích và các nguồn thông tin công khai khác.
+
+Một số nguồn tham khảo ban đầu:
+
+https://www.numuki.com/game/school-flirting-game/
+https://www.play-games.com/game/17266/school-flirting.html
+https://www.youtube.com/watch?v=Cw9wFIvkwvI
+
+Không giới hạn việc tìm kiếm trong những nguồn trên.
+
+Nghiên cứu các khía cạnh sau:
+
+- Cơ chế di chuyển của người chơi.
+- Walking và Running.
+- Camera movement và scrolling.
+- Cách lựa chọn và tương tác với NPC.
+- Flirting mechanics.
+- Cơ chế cạnh tranh giữa người chơi và đối thủ.
+- Enemy AI và NPC behavior.
+- Cơ chế spawn và despawn.
+- Follower system.
+- Các chướng ngại vật và tình huống gián đoạn.
+- Hệ thống năng lượng.
+- Hệ thống tính điểm và phần thưởng.
+- Combo và các trạng thái đặc biệt.
+- Thời lượng mỗi ván.
+- Game progression và độ khó.
+- Map navigation.
+- Điều kiện thắng, thua và kết thúc game.
+- Replayability.
+
+Phân tích những yếu tố khiến gameplay trở nên thú vị, gây hứng thú và khiến người chơi muốn chơi lại.
+
+Xác định những cơ chế phổ biến mà chúng ta có thể vận dụng vào một thiết kế game nguyên bản của riêng mình.
+
+==================================================
+3. RESEARCH ĐỒ HỌA VÀ ANIMATION
+==================================================
+
+Nghiên cứu phong cách đồ họa của School Flirting Game, những game Flash anime cổ điển và các game 2D casual hiện đại có phong cách phù hợp.
+
+Tập trung vào:
+
+CHARACTER ART
+- Tỷ lệ cơ thể nhân vật.
+- Phong cách anime 2D.
+- Line art.
+- Color palette.
+- Shading và highlights.
+- Thiết kế tóc, trang phục.
+- Facial expressions.
+
+ANIMATION
+- Idle, Walk, Run.
+- Interaction animations.
+- Reaction animations.
+- Biểu cảm hài hước và cường điệu.
+- Hair physics và secondary motion.
+- Frame-by-frame animation.
+- Sprite sheet animation.
+- 2D skeletal animation.
+- Animation blending và transitions.
+
+ENVIRONMENT
+- Background composition.
+- Perspective.
+- Parallax scrolling.
+- Environment layering.
+- Lighting và shadow.
+- Cách tạo chiều sâu cho môi trường 2D.
+
+VISUAL EFFECTS
+- Heart particles.
+- Beam effects.
+- Glow và bloom.
+- Impact effects.
+- Speed lines.
+- Camera shake.
+- Hit stop.
+- Screen transitions.
+- Các hiệu ứng mang phong cách anime.
+
+UI/UX
+- HUD.
+- Progress bars.
+- Timer.
+- Score display.
+- Interaction feedback.
+- Mobile touch controls.
+
+Đặc biệt nghiên cứu phương pháp và công cụ giúp chúng ta có thể sản xuất asset 2D đẹp, đồng nhất và animation mượt mà trong thời gian ngắn.
+
+Hãy tìm hiểu cả khả năng ứng dụng AI vào quy trình sản xuất asset 2D.
+
+==================================================
+4. TÌM KIẾM VÀ THU THẬP SOURCE CODE
+==================================================
+
+Đây là một trong những nhiệm vụ quan trọng nhất của giai đoạn này.
+
+Hãy chủ động tìm kiếm trên:
+
+- GitHub.
+- GitLab.
+- itch.io.
+- Godot Asset Library.
+- OpenGameArt.
+- Các cộng đồng phát triển game.
+- Các thư viện mã nguồn mở.
+- Những nguồn tài nguyên hợp pháp khác.
+
+Tìm kiếm các project, source code, framework, plugin, shader, animation system và technical demo có giá trị tham khảo cho dự án.
+
+Ưu tiên:
+
+- Godot 4 2D game projects.
+- 2D arcade game frameworks.
+- 2D character controllers.
+- NPC AI và State Machine.
+- Targeting systems.
+- Interaction systems.
+- Tap-based competition mechanics.
+- Follower systems.
+- Score và combo systems.
+- Sprite animation systems.
+- 2D skeletal animation.
+- Procedural 2D animation.
+- Anime-style VFX.
+- 2D shaders.
+- Particle systems.
+- Camera systems.
+- Mobile touch controls.
+- Công cụ tạo và xử lý sprite sheet.
+
+Nếu tìm thấy những source code có giá trị và được phép tải xuống, hãy chủ động download hoặc git clone chúng về thư mục research của project để chúng ta có thể nghiên cứu trực tiếp trong những giai đoạn tiếp theo.
+
+Không chỉ lưu đường link nếu có thể thu thập source code hợp pháp về local.
+
+Ưu tiên các giấy phép:
+
+- MIT
+- Apache 2.0
+- BSD
+- CC0
+
+Đối với mỗi nguồn thu thập được, hãy ghi nhận:
+
+- Tên project.
+- URL gốc.
+- Tác giả.
+- License.
+- Những file quan trọng.
+- Những kỹ thuật đáng học hỏi.
+- Khả năng ứng dụng vào project của chúng ta.
+- Những yêu cầu về attribution nếu có.
+
+Chỉ sử dụng source code và tài nguyên được công khai hợp pháp với quyền truy cập phù hợp. Không thu thập source code bị rò rỉ, decompile game độc quyền hoặc sao chép asset được bảo hộ.
+
+Không chạy các script chưa được kiểm tra từ những repository bên ngoài.
+
+Các tài nguyên bên thứ ba tải về phải được quản lý riêng biệt với production source code và không được commit trực tiếp vào repository chính nếu không cần thiết.
+
+==================================================
+5. TỔ CHỨC DỮ LIỆU RESEARCH
+==================================================
+
+Thiết lập cấu trúc thư mục tham khảo như sau:
+
+ProjectCupid/
+├── AGENTS.md
+├── README.md
+├── docs/
+│   ├── GAME_VISION.md
+│   ├── DEVELOPMENT_ROADMAP.md
+│   └── PROGRESS.md
+├── research/
+│   ├── GAMEPLAY_RESEARCH.md
+│   ├── GRAPHICS_RESEARCH.md
+│   ├── ANIMATION_RESEARCH.md
+│   ├── OPEN_SOURCE_REFERENCES.md
+│   ├── TECHNICAL_RECOMMENDATIONS.md
+│   ├── SOURCES.md
+│   └── references/
+│       ├── gameplay/
+│       ├── animation/
+│       ├── graphics/
+│       ├── shaders/
+│       ├── godot/
+│       └── tools/
+└── game/
+
+Có thể tự điều chỉnh cấu trúc nếu tìm được phương án tốt hơn.
+
+Đảm bảo những dữ liệu research này có thể được sử dụng lại trong các phiên làm việc Codex tiếp theo mà không cần nghiên cứu lại từ đầu.
+
+Phân biệt rõ:
+
+- Thông tin đã được xác minh.
+- Thông tin quan sát được.
+- Thông tin ước lượng.
+- Giả thuyết.
+- Đề xuất của Codex.
+
+Không tự tạo ra các thông số kỹ thuật rồi trình bày chúng như dữ liệu đã được xác minh.
+
+==================================================
+6. ĐỀ XUẤT KẾ HOẠCH PHÁT TRIỂN
+==================================================
+
+Sau khi hoàn thành research, hãy dựa trên những dữ liệu thực tế thu thập được để đề xuất:
+
+- Kiến trúc kỹ thuật phù hợp nhất.
+- Phương pháp sản xuất asset hiệu quả nhất.
+- Phương pháp tạo animation phù hợp nhất.
+- Những source code và framework đáng sử dụng nhất.
+- Những cơ chế gameplay nên prototype trước.
+- Kế hoạch phát triển trong vòng 48 giờ.
+- Những rủi ro và khó khăn có thể gặp phải.
+
+Định hướng phát triển của chúng ta:
+
+Giai đoạn 1:
+Xây dựng một gameplay prototype nguyên bản dựa trên những cơ chế arcade đã nghiên cứu, sử dụng placeholder assets để kiểm chứng gameplay.
+
+Giai đoạn 2:
+Chơi thử, đánh giá và cải thiện cảm giác điều khiển, nhịp độ và độ thú vị của gameplay.
+
+Giai đoạn 3:
+Mở rộng gameplay với những ý tưởng như:
+
+- Thời gian mỗi ván dài hơn.
+- Nhiều enemy hơn.
+- Nhiều loại enemy với hành vi khác nhau.
+- Nhiều sự kiện ngẫu nhiên.
+- Nhiều cơ chế tương tác.
+- Difficulty scaling.
+- Combo và power-ups.
+- Tăng khả năng chơi lại.
+
+Giai đoạn 4:
+Hoàn thiện đồ họa, animation, VFX, SFX, UI/UX và game feel.
+
+Giai đoạn 5:
+Testing, optimization và chuẩn bị bản build có thể chia sẻ cho người khác chơi thử.
+
+==================================================
+7. NGUYÊN TẮC LÀM VIỆC
+==================================================
+
+- Chủ động nghiên cứu và tự quyết định phương pháp thực hiện.
+- Không cần liên tục hỏi mình những quyết định kỹ thuật nhỏ.
+- Chưa bắt đầu implement gameplay trong nhiệm vụ này.
+- Không chỉnh sửa bất kỳ project nào khác.
+- Không sử dụng dịch vụ trả phí.
+- Không mua asset.
+- Không overengineering.
+- Không dành quá nhiều thời gian chỉ để viết documentation.
+- Ưu tiên những nghiên cứu có giá trị ứng dụng thực tế.
+- Chủ động tìm thêm những nguồn mà mình chưa đề cập nếu chúng hữu ích.
+- Dừng research khi những tìm kiếm bổ sung không còn mang lại nhiều giá trị mới.
+- Tiết kiệm quota nhưng vẫn đảm bảo chất lượng research.
+
+Sau khi hoàn thành, hãy kiểm tra lại toàn bộ project, cập nhật AGENTS.md, commit những thay đổi cần thiết và báo cáo bằng tiếng Việt cho mình:
+
+1. Tình trạng setup project và Git.
+2. Những phát hiện quan trọng về gameplay.
+3. Những phát hiện quan trọng về đồ họa và animation.
+4. Danh sách source code thực tế đã tải về.
+5. Những công cụ và framework có tiềm năng nhất.
+6. Những gì chúng ta có thể tận dụng ngay.
+7. Những vấn đề chưa thể giải quyết.
+8. Đề xuất bước tiếp theo.
+
+Hãy tự chủ động làm việc cho đến khi hoàn thành toàn bộ nhiệm vụ research này.
