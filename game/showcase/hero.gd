@@ -128,12 +128,13 @@ func arm(near,shoulder,gesture,release,lean):
 		palm = lerp(palm,2.75-1.39*release,gesture)
 	else:
 		upper += .39*mix_pose.x - gesture*.61
-		lower += .22*mix_pose.x - gesture*.26
+		lower += .36*mix_pose.x - gesture*.26
+		palm = lower-.13
 	var elbow = shoulder+Vector2.DOWN.rotated(-upper+lean*.3)*98
 	var wrist = elbow+Vector2.DOWN.rotated(-lower)*99
 	link_part(tag+"sleeve","sleeve",shoulder,elbow,Vector2(146,144),Vector2(131,601),.211,shade)
 	var fist = mix_pose.z>.52
-	piece(tag+"hand","fist" if fist else "hand",wrist,Vector2(120 if fist else 159,45),-palm,.185,.185,shade)
+	piece(tag+"hand","fist" if fist else "hand",wrist,Vector2(120 if fist else 159,45),-palm,.185*side,.185,shade)
 	link_part(tag+"cuff","cuff",elbow,wrist,Vector2(131,81),Vector2(159,635),.208,shade)
 	bones.append([wrist,wrist+Vector2.DOWN.rotated(-palm)*46])
 
