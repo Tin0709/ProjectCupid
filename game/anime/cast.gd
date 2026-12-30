@@ -30,6 +30,9 @@ func _ready():
 	for key in ["jacket","sleeve","cuff","hand","thigh","calf","shoe","face0","face1","face2","face3"]+([] if skin=="m" else ["skirt","tail"]):
 		art[key]=load("res://anime/"+skin+"/"+key+".png")
 
+func student():
+	return skin=="m" and mood!="patrol"
+
 func perform(dt,velocity,action):
 	if mood!=action:
 		since=0.
@@ -43,7 +46,11 @@ func perform(dt,velocity,action):
 	var pace=1.
 	if state in [1,2]:
 		stride_scale=clampf(velocity/(abs(scale.x)*300*.87),.44,1.)
-		pace=clampf(velocity/(abs(scale.x)*stride_scale*(967.2 if state==2 else 276.)),.45,2.2)
+		if student():
+			# Short, unhurried corridor steps. Lengthen the stride before speeding up.
+			var rate = velocity/absf(scale.x)
+			stride_scale = clampf(rate/(300*.79),.28,1.21) if state==1 else clampf(rate/(620*1.72),.82,1.13)
+		pace=clampf(velocity/(abs(scale.x)*stride_scale*(967.2 if state==2 else 276.)),.04 if student() else .45,2.2)
 	else: stride_scale=lerpf(stride_scale,1.,1-exp(-dt*8))
 	last_speed=velocity
 	advance(dt*pace)
@@ -51,7 +58,34 @@ func perform(dt,velocity,action):
 		rotation=.17*reaction if action=="hurt" else 0.
 
 
+# Roll over the leather sole, then swing low from the hip. Match the
+# ground velocity at both ends of the swing to avoid a hitch at contact.
+func student_step(p,r):
+	var d = lerpf(.61,.335,r)
+	var travel = lerpf(300.,620.,r)*stride_scale
+	var reach = travel*d*.5
+	var size = clampf(stride_scale,.38,1.)
+	var heel = lerpf(-.12,-.055,r)*size
+	var push = lerpf(.24,.47,r)*size
+	if p<d:
+		var f=p/d
+		return roll(reach-travel*p,heel*(1-smoothstep(0,.17,f))+push*smoothstep(.71,1.,f))
+	var u=(p-d)/(1-d)
+	var span=1.-d
+	var v=Vector3(-travel,0,0)
+	var back=Vector3(-.99*reach,-50.5-lerpf(21,75,r)*size,lerpf(.31,.78,r)*size)
+	var pass_by=Vector3(-.05*reach,-50.5-lerpf(16,48,r)*size,.18*size+.32*r)
+	var drive=Vector3(1.13*reach,-50.5-lerpf(9,25,r)*size,-.09*size)
+	var bend=Vector3(0,-42*size,0)
+	var sweep=Vector3(3.4*reach/span,47*size,-1.5*size)
+	var extend=Vector3(0,99*size,-.3)
+	if u<.19: return spline(roll(-reach,push),back,v,bend,u/.19,.19*span)
+	if u<.5: return spline(back,pass_by,bend,sweep,(u-.19)/.31,.31*span)
+	if u<.84: return spline(pass_by,drive,sweep,extend,(u-.5)/.34,.34*span)
+	return spline(drive,roll(reach,heel),extend,v,(u-.84)/.16,.16*span)
+
 func step_pose(p,r):
+	if student(): return student_step(p,r)
 	var v=super(p,r)
 	var planted_x=pin(v)
 	v.x+=planted_x*(stride_scale-1.)
@@ -73,6 +107,9 @@ func link_part(label,key,a,b,start,end,width,tint):
 		start=spec[0]
 		end=spec[1]
 		width=spec[2]
+		if student() and key=="sleeve":
+			start=Vector2(113,114)
+			width=.394
 	super(label,key,a,b,start,end,width,tint)
 
 func piece(label,key,at,pivot_pos,angle,sx,sy,tint=Color.WHITE):
@@ -83,6 +120,8 @@ func piece(label,key,at,pivot_pos,angle,sx,sy,tint=Color.WHITE):
 			sx=.385 if male else .342
 			sy=.414 if male else .324
 		if key in ["fist","relaxed","hand"]:
+			if student():
+				angle += .32*mix_pose.z
 			key="hand"
 			pivot_pos=Vector2(120,38) if male else Vector2(99,43)
 			sx=sign(sx)*(.32 if male else .217)
@@ -186,6 +225,20 @@ func draw_jump():
 	mix_pose = gait
 	jump_feet = []
 
+func draw_arm(near,root_pos,lean):
+	if not student():
+		super(near,root_pos,lean)
+		return
+	var gait=mix_pose
+	var cycle=phase
+	var walk=gait.y*clampf(.35+.45*stride_scale,.38,.86)
+	var run=gait.z*.77
+	mix_pose=Vector4(1.-walk-run,walk,run,0.)
+	phase-=.018
+	super(near,root_pos,lean)
+	mix_pose=gait
+	phase=cycle
+
 func _draw():
 	if skin=="b":
 		if jump_time>0 and jump_time<1:
@@ -236,22 +289,43 @@ func _draw():
 			action=.42*reaction
 	var hip=Vector2((5 if male else -6)+3*sin(clock)+w*4*sin(q),-385+w*(8+7*cos(2*q-1.2))+r*(18+20*cos(2*q-1.6))-hit*11)
 	var spread=Vector2((22 if male else 14)+5*cos(q)*(w+r),3*sin(q)*(r+w))
+	if student():
+		hip.x = 1+2*sin(clock)+4*sin(q-.3)*w+3*sin(2*q)*r
+		hip.y = -386+(4+3.2*cos(2*q-1.12))*w+(12+11*cos(2*q-1.32))*r-7*hit
+		spread = Vector2(17+3*cos(q)*(w+r),2.8*sin(q+.1)*(w+r))
+		lean -= .035*w+.074*r
+		tilt -= .026*r
+		action *= 1.-.95*(w+r)
 	for i in 2:
 		var f=foot(i)
 		var off=spread*(2*i-1)
 		var limit=f.y-sqrt(maxf(0,338.7*338.7-pow(f.x-hip.x-off.x,2)))-off.y
-		hip.y=maxf(hip.y,limit)
+		if student():
+			hip.y += .5*(limit-hip.y+sqrt(pow(limit-hip.y,2)+3.))
+		else: hip.y=maxf(hip.y,limit)
 	var waist=hip+Vector2(0,-55)
 	var neck=waist+Vector2(-5,-153-2*breath if male else -138-2*breath).rotated(lean)
 	var shoulder=Vector2(-56 if male else -47,-112 if male else -100)
+	var far_shoulder=Vector2(42,shoulder.y)
+	if student():
+		var twist=(w*5+r*8)*cos(q-.31)
+		var slope=2.5*sin(q-.28)*(w+r)+breath
+		neck+=Vector2(0,-8).rotated(lean)
+		shoulder=Vector2(-58-twist,-96+slope)
+		far_shoulder=Vector2(37+twist,-89-slope)
 	if not male: hair(neck+Vector2(-8,-83).rotated(tilt),tilt*.44+wind*.13)
 	gesture=action
 	release=1. if challenge else 0.
-	draw_arm(false,waist+Vector2(42,shoulder.y).rotated(lean),lean)
+	draw_arm(false,waist+far_shoulder.rotated(lean),lean)
 	draw_leg(1,hip+spread)
 	draw_leg(0,hip-spread)
 	if not male: fabric("skirt",waist,Vector2(302,93),.08*swing_skirt+.07*r,.37+.035*r,.32,45*w+84*r)
-	if male: piece("jacket","jacket",waist,Vector2(220,413),lean,.516,.431)
+	if male:
+		if student() and only in ["","jacket"]:
+			# Continue the original shaded neck behind the collar and jaw.
+			draw_set_transform(waist,lean,Vector2(.516,.431))
+			draw_texture_rect_region(art.jacket,Rect2(-50,-389,68,75),Rect2(173,54,66,44))
+		piece("jacket","jacket",waist,Vector2(220,413),lean,.516,.431)
 	else: piece("jacket","jacket",waist,Vector2(251,379),lean,.406,.392)
 	piece("face","face%d"%(expression if expression>=0 else pose),neck,Vector2(326,484) if male else Vector2(310,470),tilt,.226 if male else .229,.244 if male else .249)
 	draw_arm(true,waist+shoulder.rotated(lean),lean)
