@@ -41,3 +41,7 @@ Chưa kiểm thử thiết bị cảm ứng thật, xuất Web/Android, đo hi�
 ## Đồng bộ Git trên macOS
 
 Ngày 31/12/2026, LaunchAgent đã nhận diện index được stage thủ công và tự đẩy commit cài đặt `9a5d986` lên GitHub. Đầu phiên làm việc, kiểm tra `tools/git-autosync/control status` và `git status -sb`. Các lệnh quản lý và quy trình xử lý khi tạm dừng nằm trong [README](../README.md).
+
+## 2026-12-31 · Character Showcase B
+
+Concept B được chọn để thử sản xuất. Tranh Krita riêng trong art/characters/player/production. Mở game/showcase/CharacterShowcase.tscn bằng F6 để duyệt Idle, Walk, Run và Flirt. Xem [điều khiển và giới hạn](CHARACTER_SHOWCASE.md). Giữ nguyên ba concept, nhân vật Classic và main scene cho tới khi duyệt.
