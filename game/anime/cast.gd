@@ -310,7 +310,7 @@ func _draw():
 	if student():
 		var twist=(w*5+r*8)*cos(q-.31)
 		var slope=2.5*sin(q-.28)*(w+r)+breath
-		neck+=Vector2(0,-8).rotated(lean)
+		neck+=Vector2(0,-6).rotated(lean)
 		shoulder=Vector2(-58-twist,-96+slope)
 		far_shoulder=Vector2(37+twist,-89-slope)
 	if not male: hair(neck+Vector2(-8,-83).rotated(tilt),tilt*.44+wind*.13)
@@ -327,5 +327,6 @@ func _draw():
 			draw_texture_rect_region(art.jacket,Rect2(-50,-389,68,75),Rect2(173,54,66,44))
 		piece("jacket","jacket",waist,Vector2(220,413),lean,.516,.431)
 	else: piece("jacket","jacket",waist,Vector2(251,379),lean,.406,.392)
-	piece("face","face%d"%(expression if expression>=0 else pose),neck,Vector2(326,484) if male else Vector2(310,470),tilt,.226 if male else .229,.244 if male else .249)
+	var head_scale = .95 if student() else 1.0
+	piece("face","face%d"%(expression if expression>=0 else pose),neck,Vector2(326,484) if male else Vector2(310,470),tilt,.226*head_scale if male else .229,.244*head_scale if male else .249)
 	draw_arm(true,waist+shoulder.rotated(lean),lean)
