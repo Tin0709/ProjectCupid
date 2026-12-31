@@ -429,7 +429,7 @@ func draw(node,id,key,p,dir,t,world_x,state="idle",age=-1.,depth=1.):
 	if love and age>.44:
 		node.heart(eye,12,node.ROSE)
 		node.heart(crown+Vector2(6*sin(t*5),-17),10,node.ROSE)
-	if id in [6,10,11] and not jump:
+	if id in [6,10,11] and not jump and fall<=0.:
 		for j in (5 if id>=10 else 2):
 			var pos=p+Vector2((1 if j%2==0 else -1)*(58 if j<2 else 37),-h+20+j*33-bob)*depth
 			var radius=7+3*sin(t*5+j)
