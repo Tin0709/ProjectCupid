@@ -1,18 +1,5 @@
 extends "res://koharu_brown/brown.gd"
 
-func _init():
-	sleeve_width=Vector2(1.16,1.15)
-
-# Stretch across the bone in joint space. The longitudinal axis and both
-# endpoints stay fixed even when a limb is swinging or folded.
-func link(key,p,q,a,b,tint):
-	var axis=Transform2D(Vector2.DOWN.angle_to(q-p),p)
-	var basis=root
-	var thickness=1.19 if key=="thigh" else 1.15
-	root=basis*axis.scaled_local(Vector2(thickness,1.))*axis.affine_inverse()
-	super(key,p,q,a,b,tint)
-	root=basis
-
 # Seated recoil, using the same portrait, clothing and bone lengths as the walk rig.
 func tumble(node,at,dir,u):
 	canvas=weakref(node)

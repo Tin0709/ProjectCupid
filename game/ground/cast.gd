@@ -5,7 +5,7 @@ const ANKLE=[.50,.52,.51,.53,.55,.53,.53,.54,.51,.50,.55,.48,.48,.43,.49,.42,.47
 const EYE=[.37,.31,.30,.31,.31,.32,.37,.28,.32,.26,.29,.27,.24,.25,.23,.21,.26,.17]
 const HEIGHT=[276,280,280,280,276,276,288,288,288,288,290,290,266,275,275,270,272,305]
 # Per-costume uniform scale around the ground anchor, including eye and shoes.
-const MALE_SCALE=[.94,.965,.945,.95,.94,.955,.96,.97,.955,.965,.95,.96]
+const DISPLAY_SCALE=[.84,.875,.85,.865,.845,.86,.87,.88,.86,.875,.86,.875,.83,.85,.84,.855,.84,.87]
 var art=[]
 var steps={}
 
@@ -23,7 +23,7 @@ func draw(node,id,key,p,dir,t,world_x,state="idle",age=0.):
 	var tex=art[id]
 	var size=tex.get_size()
 	var h=float(HEIGHT[id])
-	var factor=MALE_SCALE[id] if id<MALE_SCALE.size() else 1.
+	var factor=DISPLAY_SCALE[id]
 	var s=h/size.y
 	var a=size.x*ANKLE[id]
 	var hem=.66 if id>=12 else .62

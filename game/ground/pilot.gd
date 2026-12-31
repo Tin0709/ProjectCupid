@@ -101,8 +101,8 @@ func _draw():
 		var eye=cast.draw(self,RIVALS[r.id],-r.id-2,p,dir,clock,r.x,"battle" if fight else "idle")
 		if fight: beams.append(eye)
 		elif alert:
-			label("!",p.x,183,30,ROSE)
-			meter(p.x,209,62,6,r.alert/cfg.reaction_time,GOLD,INK)
+			label("!",p.x,225,30,ROSE)
+			meter(p.x,251,62,6,r.alert/cfg.reaction_time,GOLD,INK)
 	for n in followers:
 		var p=Vector2(n.x-camera,556)
 		cast.draw(self,n.skin,n.id,p,face,clock,n.x,"follow",clock-n.joined)
@@ -116,9 +116,9 @@ func _draw():
 		else:
 			cast.draw(self,n.skin,n.id,p,n.dir,clock,n.x)
 			if (hot==n and mode=="free") or n.bank>0:
-				meter(p.x,p.y-304,75,8,n.bank,ROSE,INK)
-				heart(p-Vector2(0,322),10,ROSE if abs(x-n.x)<=cfg.interaction_range else INK)
-	if abs(patrol_x-x)<335: label("!",teacher.x,268,28,ROSE)
+				meter(p.x,p.y-278,75,8,n.bank,ROSE,INK)
+				heart(p-Vector2(0,296),10,ROSE if abs(x-n.x)<=cfg.interaction_range else INK)
+	if abs(patrol_x-x)<335: label("!",teacher.x,308,28,ROSE)
 	var at=Vector2(px,625)
 	cast.shadow(self,at,60)
 	var source=hero.tumble(self,at,look,1.-stun/cfg.penalty_duration) if knocked_down else hero.paint(self,at,look)
