@@ -6,6 +6,7 @@ const UNIT=280./906.
 const FACE_SCALE=.218
 const ANCHOR=Vector2(481,986)
 const PUPIL=Vector2(271,646)
+var sleeve_width=Vector2.ONE
 var trail=0.
 var old_velocity=0.
 
@@ -88,7 +89,9 @@ func arm(far,shoulder,swing,air):
 	var bend=rot-.08-.88*run-.62*air
 	var tone=Color("e2d7dd") if far else Color.WHITE
 	for upper in [true,false]:
-		draw_node.draw_set_transform_matrix(root*Transform2D(rot if upper else bend,shoulder if upper else elbow))
+		var joint=Transform2D(rot if upper else bend,shoulder if upper else elbow)
+		var thickness=sleeve_width.x if upper else sleeve_width.y
+		draw_node.draw_set_transform_matrix(root*joint.scaled_local(Vector2(thickness,1.)))
 		var region=Rect2(0,0,61,153) if upper else Rect2(0,130,61,162)
 		draw_node.draw_texture_rect_region(art.arm,Rect2(Vector2(-27,-20) if upper else Vector2(-27,-11),region.size),region,tone)
 
