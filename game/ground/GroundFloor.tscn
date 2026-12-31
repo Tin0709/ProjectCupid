@@ -1,0 +1,13 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://ground/pilot.gd" id="1"]
+[ext_resource type="Resource" path="res://balance.tres" id="2"]
+[ext_resource type="Script" path="res://ground/hall.gd" id="3"]
+
+[node name="GroundFloor" type="Node2D"]
+script = ExtResource("1")
+cfg = ExtResource("2")
+
+[node name="Campus" type="Node2D" parent="."]
+show_behind_parent = true
+script = ExtResource("3")
