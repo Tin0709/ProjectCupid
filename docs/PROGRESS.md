@@ -53,3 +53,11 @@ Bản B V2 chỉ ở CharacterShowcase.tscn. V so sánh với V1 (6beae3e), H xe
 ## 2026-12-31 · First Modern Anime Gameplay
 
 F5 mở chế độ Anime. M đổi sang Classic giữa lượt. B dùng rig V2. Nam sinh navy và Rival C có tranh riêng. Nền hành lang dùng chung để duyệt. [Cách thử và giới hạn](MODERN.md). Thêm test_anime.gd đối chiếu hai chế độ. Bản trước tích hợp ở 296baef.
+
+## 2026-12-31 · Pilot tầng trệt
+
+F5 chạy GroundFloor. Cảnh mới kế thừa vòng chơi Project Cupid và dùng bản sao cấu hình riêng, không nạp nội dung Flash. Art từ các PNG Tin duyệt trong Desktop/Concepts, Koharu Brown và nền 01-Ground. Giữ nguyên bản nguồn. Các tệp c0–7 là dàn nam trường chính, c8–9 trường trắng, c10–11 quốc tế, c12–16 đối thủ, c17 giám thị. Không chuyển tầng.
+
+- Quan sát qua Ruffle chạy cục bộ, tắt tiếng. Đồng hồ đi một vòng trong khoảng 90 giây khi đứng yên rồi chuyển sang cộng điểm. Bước đi khoảng 0,44 giây, chạy khoảng 0,22–0,27 giây. Một lượt phát tia tăng dần đến 20, mục tiêu tối màu co chân rồi ngã. Va chạm làm nhân vật ngồi ngã. Mẫu va chạm lấy ở tầng 2, chưa xác nhận lịch tuần tra tầng trệt.
+- Đối chiếu thêm research/GAMEPLAY_MEASUREMENTS.md cho nhả/giữ, tranh giành, nhặt tim. Các mức chênh điểm đã thấy không chứng minh công thức. 16 điểm/giây phát tia, 1,25 giây cho mục tiêu thường và ánh xạ bốn mức điểm tim là ước lượng. Cơ chế năng lượng, Fever, thời gian phạt, số người theo, vị trí và tốc độ NPC, trọng số tranh giành vẫn dựa trên Cupid. Chưa có phần thưởng cuối ván kiểu bản tham khảo.
+- Chạy test ground/test_ground.gd cùng các test cũ. NPC dùng rig cắt lớp đơn giản, thân và tay còn liền trong dáng đi, giám thị dùng tư thế bước có sẵn. Chưa có animation riêng từng góc cho NPC.

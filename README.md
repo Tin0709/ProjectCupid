@@ -1,8 +1,14 @@
-# Project Cupid · Modern Anime Preview
+# Project Cupid · Tầng trệt
 
-F5 mở bản Anime. Nhấn **M** để so với Classic trong cùng lượt. Trên bản Anime, mục tiêu hiếm có sao vàng và người tuần tra có biển cảnh báo dưới chân. [Chi tiết hình ảnh và kiểm tra](docs/MODERN.md).
+F5 mở `ground/GroundFloor.tscn`. Nếu editor vẫn giữ cấu hình trước, mở lại project. Trước khi bắt đầu, nhấn M để sang cảnh cũ hoặc mở `main.tscn` bằng F6. Trong cảnh cũ M đổi Modern và Classic.
 
-Arcade 2D trong khuôn viên đại học. Mở Godot 4.7.2, Import `game/project.godot` và nhấn **F5**. Nếu editor đã mở trước khi cập nhật, tải lại dự án để nhận main scene. Đồng hồ 120 giây bắt đầu khi thao tác lần đầu.
+Chạy bằng A/D, giữ S để đi bộ. Hoặc nhấn nền rồi rê chuột. Giữ chuột trên nam sinh, nhấp liên tục khi bị tranh, đi qua tim để thu điểm. Space né giám thị. Esc tạm dừng. Bản thử chỉ có tầng trệt và lưu kỷ lục riêng.
+
+## Project Cupid · Modern Anime Preview
+
+Cảnh main.tscn mở bản Anime. Nhấn **M** để so với Classic trong cùng lượt. Trên bản Anime, mục tiêu hiếm có sao vàng và người tuần tra có biển cảnh báo dưới chân. [Chi tiết hình ảnh và kiểm tra](docs/MODERN.md).
+
+Arcade 2D trong khuôn viên đại học. Mở Godot 4.7.2, Import `game/project.godot` và chạy main.tscn bằng F6. Nếu editor đã mở trước khi cập nhật, tải lại dự án để nhận main scene. Đồng hồ 120 giây bắt đầu khi thao tác lần đầu.
 
 - Nhấn nền để bắt đầu, sau đó rê chuột để đi. Đưa trỏ xa để chạy, gần nhân vật để dừng. Trên cảm ứng, giữ và kéo trên nền.
 - Giữ vào sinh viên hoặc đích hiếm trong tầm. Nhả sớm để lưu phần trăm riêng của từng người. Thanh vàng trên đối thủ báo thời gian trước khi họ phát tia. Khi xuất hiện thanh hai màu, nhả rồi chạm liên tục trong vùng chơi để đẩy màu hồng đến hết thanh. Hết phần hồng thì thua.
