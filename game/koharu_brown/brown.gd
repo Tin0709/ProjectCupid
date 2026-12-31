@@ -33,7 +33,7 @@ func portrait(neck,tilt):
 func hair_strip(id,top,push,tilt):
 	var size=art[id].get_size()
 	draw_node.draw_set_transform_matrix(root*Transform2D(tilt,top))
-	var inset=26. if id=="locks" else 10.
+	var inset=26. if id=="locks" else 19.
 	var left=Vector2(inset,0)
 	for j in 15:
 		var u=(j+1)/15.
@@ -67,7 +67,7 @@ func arm(far,shoulder,swing,air):
 	var sign_arm=-1 if far else 1
 	var rot=sign_arm*swing-.032+air*(sign_arm*.74-.21)
 	var elbow=shoulder+Vector2.DOWN.rotated(rot)*121.
-	var bend=rot-.08-.92*run-.68*air
+	var bend=rot-.08-.88*run-.62*air
 	var tone=Color("e2d7dd") if far else Color.WHITE
 	for upper in [true,false]:
 		draw_node.draw_set_transform_matrix(root*Transform2D(rot if upper else bend,shoulder if upper else elbow))
@@ -90,7 +90,7 @@ func paint(node,at,dir):
 		var tilt=.009*breath-.044*hit
 		var basis=Transform2D(tilt,Vector2(1.,1.+.006*breath+.021*hit),0.,Vector2.ZERO)
 		var neck=basis*Vector2(19,-690)
-		hair_strip("flow",neck+Vector2(-192,-52),wind*28.+26.*hit,tilt)
+		hair_strip("flow",neck+Vector2(-206,-52),wind*28.+26.*hit,tilt)
 		stamp("cast",Vector2.ZERO,Vector2(138,707),tilt,basis.get_scale())
 		eye=portrait(neck,tilt-.035*hit)
 	elif spin>0. or action>.04:
@@ -107,7 +107,7 @@ func paint(node,at,dir):
 		var neck=waist+Vector2(0,-198*stretch).rotated(lean)
 		var shoulder=waist+Vector2(-3,-144*stretch).rotated(lean)
 		var tilt=.012*breath+.049*run+.05*sin(jump*TAU)
-		var swing=gait*(.44+.53*run)*cos(q+.12*run-.16)+.025*breath*(1.-gait)
+		var swing=gait*(.44+.46*run)*cos(q+.12*run-.16)+.025*breath*(1.-gait)
 		hair_strip("locks",neck+Vector2(-184,-44).rotated(tilt),wind*(60.+16.*sin(2.*q-.7))+air*70.+trail,tilt)
 		arm(true,shoulder+Vector2(10,0),swing,air)
 		leg(1,hip+Vector2(6,0),fposmod(phase+.5,1.),air)
