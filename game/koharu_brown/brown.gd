@@ -44,20 +44,38 @@ func hair_strip(id,top,push,tilt):
 		draw_node.draw_primitive([left,left+right,next+right,next],[Color.WHITE],[Vector2(0,j/15.),Vector2(1,j/15.),Vector2(1,u),Vector2(0,u)],art[id])
 		left=next
 
+# Distance clock from profile.gd. During stance the contact point moves
+# backwards by exactly the distance the player travelled.
+func walk_step(p):
+	var stance=.57
+	var t=clampf((p-stance)/(1.-stance),0.,1.)
+	var x=160./UNIT*(stance*.5-p+smoothstep(0.,1.,t))
+	var roll=-.095*(1.-smoothstep(0.,.105,p))
+	roll+=.19*smoothstep(.465,stance,p)-.285*smoothstep(.08,.84,t)
+	# Roll around the actual heel / ball rather than rotating through the floor.
+	var pin=Vector2(49,43) if roll>=0. else Vector2(-10,40)
+	var clearance=25.*pow(sin(PI*t),2.)*(1.+.15*sin(TAU*t))
+	var ankle=Vector2(x,-43.-clearance)+pin-pin.rotated(roll)
+	return Vector3(ankle.x,ankle.y,roll)
+
 func leg(i,hip,p,air):
 	var far=i==1
 	var tone=Color("ecd5cf") if far else Color.WHITE
-	var stance=lerpf(.555,.32,run)
-	var travel=lerpf(160.,212.,run)/UNIT
-	var u=clampf((p-stance)/(1.-stance),0.,1.)
+	var foot=walk_step(p)
+	var u=clampf((p-.32)/.68,0.,1.)
 	var swing=sin(PI*u)
-	var dx=travel*(stance*.5-p+smoothstep(0.,1.,u))-run*75.*sin(TAU*u)*swing
-	var lift=swing*lerpf(52.,157.,run)*(1.+.44*sin(u*TAU))
-	var roll=swing*(sin(TAU*u)*(.52+.4*run)+.35*run)
-	var ankle=Vector2(-17 if far else 2,-42).lerp(Vector2(dx,-42-lift),gait)
+	var dx=212./UNIT*(.16-p+smoothstep(0.,1.,u))-75.*sin(TAU*u)*swing
+	var lift=swing*157.*(1.+.44*sin(u*TAU))
+	var roll=lerpf(foot.z,swing*(sin(TAU*u)*.92+.35),run)
+	var moving=Vector2(foot.x,foot.y).lerp(Vector2(dx,-42-lift),run)
+	var ankle=Vector2(-17 if far else 2,-42).lerp(moving,gait)
 	ankle=ankle.lerp(Vector2(-148,-196) if far else Vector2(78,-130),air)
 	var d=ankle-hip
-	var mid=hip+d*.5+Vector2(d.y,-d.x).normalized()*sqrt(maxf(0.,212.*212.-d.length_squared()*.25))
+	# Ease the last degrees of knee extension before heel strike.
+	var bend_sq=212.*212.-d.length_squared()*.25
+	var soft=.5*(bend_sq+sqrt(bend_sq*bend_sq+850.*850.))
+	var bend=lerpf(maxf(0.,bend_sq),soft,gait*(1.-run)*(1.-air))
+	var mid=hip+d*.5+Vector2(d.y,-d.x).normalized()*sqrt(bend)
 	# Extend the covered upper leg under the skirt, keeping the knee joint round.
 	link("thigh",hip,mid,Vector2(32,-77),Vector2(29,90),tone)
 	link("shin",mid,ankle,Vector2(37,16),Vector2(33,243),tone)
@@ -99,15 +117,17 @@ func paint(node,at,dir):
 		stamp("back" if back else "three",Vector2.ZERO,Vector2(144,938) if back else Vector2(154,938),-.016*dip,Vector2(1.,1.-.022*dip))
 		eye=root*Vector2(76,-766)
 	else:
-		var dip=cos(2.*q-lerpf(3.14,1.8,run))
-		var hip=Vector2(-3,-465+gait*(5.+dip*7.+run*(6.+17.*dip))+crouch)
+		# Sink over double support and rise as the free leg passes.
+		var walk_dip=14.+11.*cos(2.*q-.25)
+		var dip=lerpf(walk_dip,11.+24.*cos(2.*q-1.8),run)
+		var hip=Vector2(-3,-465+gait*dip+crouch)
 		var lean=.028*gait+.156*run+.085*air
 		var waist=hip+Vector2(0,-27).rotated(lean)
 		var stretch=1.-(3.*breath+.18*crouch)/185.
 		var neck=waist+Vector2(0,-198*stretch).rotated(lean)
 		var shoulder=waist+Vector2(-3,-144*stretch).rotated(lean)
 		var tilt=.012*breath+.049*run+.05*sin(jump*TAU)
-		var swing=gait*(.44+.46*run)*cos(q+.12*run-.16)+.025*breath*(1.-gait)
+		var swing=gait*(.33+.57*run)*cos(q+.12*run-.16)+.025*breath*(1.-gait)
 		hair_strip("locks",neck+Vector2(-184,-44).rotated(tilt),wind*(60.+16.*sin(2.*q-.7))+air*70.+trail,tilt)
 		arm(true,shoulder+Vector2(10,0),swing,air)
 		leg(1,hip+Vector2(6,0),fposmod(phase+.5,1.),air)
