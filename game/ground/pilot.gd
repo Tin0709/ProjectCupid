@@ -140,6 +140,7 @@ func _draw():
 	if abs(patrol_x-x)<335: label("!",teacher.x,teacher.y-cast.HEIGHT[17]*.98*NPC_SCALE-20,28,ROSE)
 	var at=Vector2(px,625)
 	cast.shadow(self,at,60*CAST_SCALE)
+	hero.allow_blink=not knocked_down and mode=="free"
 	var source=hero.tumble(self,at,look,1.-stun/cfg.penalty_duration) if knocked_down else hero.paint(self,at,look)
 	cast.finish_swing(self,impact)
 	if knocked_down:

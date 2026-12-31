@@ -25,3 +25,15 @@ func tumble(node,at,dir,u):
 	var eye=portrait(neck,.18*f)
 	draw_node.draw_set_transform(Vector2.ZERO)
 	return eye
+
+const Blink=preload("res://ground/blink.gd")
+var allow_blink=true
+
+func portrait(neck,tilt):
+	var eye=super(neck,tilt)
+	if allow_blink and action<=.04 and turn<=0. and jump<=0.:
+		var close=Blink.amount(time,-100)
+		if close>.01:
+			var basis=root*Transform2D(tilt,Vector2(-FACE_SCALE,FACE_SCALE),0.,neck)
+			Blink.paint(draw_node,18,basis*Transform2D(0.,Vector2.ONE*2.5,0.,PUPIL-ANCHOR-Vector2(300,250)),close)
+	return eye

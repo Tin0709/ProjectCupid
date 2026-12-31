@@ -1,4 +1,5 @@
 extends RefCounted
+const Blink=preload("res://ground/blink.gd")
 
 # Artwork faces left. Each entry registers the load-bearing leg, eye and hem.
 const ANKLE=[.50,.52,.51,.53,.55,.53,.53,.54,.51,.50,.55,.48,.48,.43,.49,.42,.47,.38]
@@ -211,12 +212,14 @@ func draw(node,id,key,p,dir,t,world_x,state="idle",age=-1.,depth=1.):
 	var hem=.66 if id>=4 else .62
 	if id==17: hem=.763
 	var cut=roundf(size.y*hem)
-	# Lower the jacket hem on white and international uniforms only.
+	# Add length below the lapel on the three VIP uniforms.
 	# The foot and crown stay fixed, sleeves retain their original dimensions.
-	var drop=9. if id in [8,9] else (10. if id in [10,11] else 0.)
+	var previous=9. if id in [8,9] else (10. if id in [10,11] else 0.)
+	var extra_waist=12. if id in [6,7] else (6. if id in [8,9,10,11] else 0.)
+	var drop=previous+extra_waist
 	var leg=float(LEG[id])-drop
 	var torso=h-leg-HEAD[id]
-	var stretch=torso/(cut-neck)
+	var stretch=(torso-extra_waist)/(cut-neck)
 	if not steps.has(key): steps[key]=Motion.new()
 	var m=steps[key]
 	m.advance(world_x,t,dir,state,id,depth)
@@ -271,7 +274,7 @@ func draw(node,id,key,p,dir,t,world_x,state="idle",age=-1.,depth=1.):
 		tilt=0.
 	var pivot=base*Transform2D(0.,Vector2(0,-leg-bob))
 	var body=pivot*Transform2D(-tilt,Vector2.ZERO)
-	var shirt=body*Transform2D(0.,Vector2(breadth,stretch),0.,Vector2.ZERO)
+	var shirt=body*Transform2D(0.,Vector2(breadth,stretch),0.,Vector2(0,-extra_waist))
 	var arm_basis=shirt
 	if drop>0.:
 		arm_basis=body*Transform2D(0.,Vector2(breadth,(torso-drop)/(cut-neck)),0.,Vector2(0,-drop))
@@ -383,9 +386,10 @@ func draw(node,id,key,p,dir,t,world_x,state="idle",age=-1.,depth=1.):
 			var u=(j+1)/6.
 			var y=lerpf(join,cut,u)
 			var offset=.3*sway*(sin(PI*u)+(.43*u if id==17 else 0.))/breadth
-			var l=Vector2(-a+offset*.35,y-cut)
-			var r=Vector2(size.x-a+offset*1.45,y-cut)
-			var v0=(left.y+cut)/size.y
+			var hem_y=y-cut+extra_waist*smoothstep(.18,.79,u)/stretch
+			var l=Vector2(-a+offset*.35,hem_y)
+			var r=Vector2(size.x-a+offset*1.45,hem_y)
+			var v0=lerpf(join,cut,j/6.)/size.y
 			var v1=y/size.y
 			if long_hair:
 				var joint=l.lerp(r,split)
@@ -401,8 +405,14 @@ func draw(node,id,key,p,dir,t,world_x,state="idle",age=-1.,depth=1.):
 		arms[id].pose(node,arm_basis,a,cut,m,t,false)
 	node.draw_set_transform_matrix(head)
 	portrait_mesh(node,tex,id,a,neck,m.drift,tint)
+	var iris=Vector2(size.x*EYE[id]-a,size.y*(.19 if id==17 else .227)-neck)
+	if state=="idle" and (id!=17 or age<0.):
+		var close=Blink.amount(t,key)
+		if close>.01:
+			var pixel=size.y/1200.
+			Blink.paint(node,id,head*Transform2D(0.,Vector2.ONE*pixel,0.,iris-Vector2(120,100)*pixel),close)
 	node.draw_set_transform(Vector2.ZERO)
-	var eye=head*Vector2(size.x*EYE[id]-a,size.y*(.19 if id==17 else .227)-neck)
+	var eye=head*iris
 	if id==17 and age>=0. and age<.31:
 		var flare=1.-smoothstep(.13,.31,age)
 		var mark=eye+Vector2(-dir*27,-21)
