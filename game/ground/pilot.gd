@@ -93,6 +93,9 @@ func _draw():
 		var p=Vector2(r.x-camera,517)
 		if p.x < -140 or p.x>width+140: continue
 		var fight=r in engaged
+		if fight and absf(p.x-teacher.x)<104. and (p.x-teacher.x)*(r.x-target.x)>=0:
+			var side=signf(r.x-target.x)
+			p.x+=side*(104.-absf(p.x-teacher.x))*smoothstep(0.,.15,contact)
 		var alert=r.alert>0 and not fight
 		var dir=r.dir if not (fight or alert) else (1 if target.x>r.x else -1)
 		var eye=cast.draw(self,RIVALS[r.id],-r.id-2,p,dir,clock,r.x,"battle" if fight else "idle")
