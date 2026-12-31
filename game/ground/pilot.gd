@@ -84,7 +84,7 @@ func _draw():
 	var hot=pick(hover)
 	var teacher=Vector2(patrol_x-camera,604)
 	if teacher.x>-130 and teacher.x<width+130:
-		cast.draw(self,17,-1,teacher,patrol_dir,clock,patrol_x)
+		cast.draw(self,17,-1,teacher,patrol_dir,clock,patrol_x,"idle",0.,.98)
 	var beams=[]
 	var dest=Vector2.ZERO
 	var look=face
@@ -98,27 +98,28 @@ func _draw():
 			p.x+=side*64.*smoothstep(0.,.22,contact-cfg.reaction_time)
 		var alert=r.alert>0 and not fight
 		var dir=r.dir if not (fight or alert) else (1 if target.x>r.x else -1)
-		var eye=cast.draw(self,RIVALS[r.id],-r.id-2,p,dir,clock,r.x,"battle" if fight else "idle")
+		var eye=cast.draw(self,RIVALS[r.id],-r.id-2,p,dir,clock,r.x,"battle" if fight else "idle",0.,.925)
 		if fight: beams.append(eye)
 		elif alert:
-			label("!",p.x,225,30,ROSE)
-			meter(p.x,251,62,6,r.alert/cfg.reaction_time,GOLD,INK)
+			label("!",p.x,p.y-cast.HEIGHT[RIVALS[r.id]]*.925-43,30,ROSE)
+			meter(p.x,p.y-cast.HEIGHT[RIVALS[r.id]]*.925-17,62,6,r.alert/cfg.reaction_time,GOLD,INK)
 	for n in followers:
 		var p=Vector2(n.x-camera,556)
-		cast.draw(self,n.skin,n.id,p,face,clock,n.x,"follow",clock-n.joined)
+		cast.draw(self,n.skin,n.id,p,face,clock,n.x,"follow",clock-n.joined,.95)
 	for n in people:
 		var p=Vector2(n.x-camera,n.y)
+		var depth=lerpf(.92,.97,clampf((n.y-544.)/39.,0.,1.))
 		if p.x < -130 or p.x>width+130: continue
 		if n==target:
 			look=1 if n.x>=x else -1
 			strike(p-Vector2(0,173))
-			dest=cast.draw(self,n.skin,n.id,p,-look,clock,n.x,"shock")
+			dest=cast.draw(self,n.skin,n.id,p,-look,clock,n.x,"shock",0.,depth)
 		else:
-			cast.draw(self,n.skin,n.id,p,n.dir,clock,n.x)
+			cast.draw(self,n.skin,n.id,p,n.dir,clock,n.x,"idle",0.,depth)
 			if (hot==n and mode=="free") or n.bank>0:
-				meter(p.x,p.y-278,75,8,n.bank,ROSE,INK)
-				heart(p-Vector2(0,296),10,ROSE if abs(x-n.x)<=cfg.interaction_range else INK)
-	if abs(patrol_x-x)<335: label("!",teacher.x,308,28,ROSE)
+				meter(p.x,minf(233,p.y-cast.HEIGHT[n.skin]*depth-17),75,8,n.bank,ROSE,INK)
+				heart(p-Vector2(0,maxf(p.y-233,cast.HEIGHT[n.skin]*depth+17)+18),10,ROSE if abs(x-n.x)<=cfg.interaction_range else INK)
+	if abs(patrol_x-x)<335: label("!",teacher.x,teacher.y-cast.HEIGHT[17]-20,28,ROSE)
 	var at=Vector2(px,625)
 	cast.shadow(self,at,60)
 	var source=hero.tumble(self,at,look,1.-stun/cfg.penalty_duration) if knocked_down else hero.paint(self,at,look)
