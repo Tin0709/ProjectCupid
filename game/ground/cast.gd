@@ -1,8 +1,18 @@
 extends RefCounted
+const Joint=preload("res://ground/joint.gd")
+# Last clothing row, in source coordinates normalized to 360 px.
+const HEM=[204,207,207,205,228,226,220,219,207,207,210,204,235,235,237,237,237,275]
 const Blink=preload("res://ground/blink.gd")
 
 # Artwork faces left. Each entry registers the load-bearing leg, eye and hem.
 const ANKLE=[.50,.52,.51,.53,.55,.53,.53,.54,.51,.50,.55,.48,.48,.43,.49,.42,.47,.38]
+# Pupil offset within each blink registration tile, shared by beam and heart.
+const PUPIL_OFFSET=[
+	Vector2(-42,0),Vector2(-8,19),Vector2(0,20),Vector2(-8,10),
+	Vector2(5,-4),Vector2(-6,-5),Vector2(-31,-24),Vector2(-3,-13),
+	Vector2(-6,-49),Vector2(4,-34),Vector2(7,-37),Vector2(3,-65),
+	Vector2(0,-50),Vector2(-3,-24),Vector2(-6,-28),Vector2(2,-50),
+	Vector2(8,-39),Vector2(-8,7)]
 const EYE=[.37,.31,.30,.31,.31,.32,.37,.28,.32,.26,.29,.27,.24,.25,.23,.21,.26,.17]
 # Pixel heights in the pilot. Keep faces isotropic and register each collar
 # against its own source image. WIDTH controls costume and limb breadth.
@@ -34,6 +44,7 @@ func finish_swing(node,age):
 	if age>.06: node.ac_star(contact.x,contact.y,13.*(1.-smoothstep(.12,.24,age)))
 
 var steps={}
+var crown=Vector2.ZERO
 # Reuse Koharu's heel/toe contact curve without changing the player rig.
 var gait_curve=preload("res://koharu_brown/brown.gd").new()
 
@@ -150,10 +161,9 @@ func patrol_arm(node,body,torso,q,gait,warning,hit):
 		hand=hand.lerp(elbow+Vector2.DOWN.rotated(2.88-.62*strike)*32.,follow)
 	var sleeve=Color("71384d")
 	node.draw_set_transform_matrix(body)
-	forearm=PackedVector2Array([body*shoulder,body*elbow,body*hand])
-	node.draw_line(shoulder,elbow,sleeve,14,true)
-	node.draw_circle(elbow,7,sleeve)
-	node.draw_line(elbow,hand,sleeve,12,true)
+	var curve=Joint.bend(shoulder,elbow,hand)
+	forearm=body*curve
+	node.draw_polyline(curve,sleeve,13.,true)
 	var angle=lerpf(.67,1.45,lift)+.09*swing
 	angle=lerpf(angle,1.48-1.73*strike,follow)
 	var ruler=body*Transform2D(angle,hand)
@@ -279,6 +289,11 @@ func draw(node,id,key,p,dir,t,world_x,state="idle",age=-1.,depth=1.):
 	if drop>0.:
 		arm_basis=body*Transform2D(0.,Vector2(breadth,(torso-drop)/(cut-neck)),0.,Vector2(0,-drop))
 	if id!=17 and not jump: arms[id].pose(node,arm_basis,a,cut,m,t,true)
+	var join=roundf(lerpf(neck,cut,.23))
+	var hem_y_src=minf(cut,roundf(size.y*HEM[id]/360.))
+	var hem_u=inverse_lerp(join,cut,hem_y_src)
+	var lift=(cut-hem_y_src)*stretch+extra_waist*(1.-smoothstep(.18,.79,hem_u))
+	var hip=Vector2(0,-lift).rotated(-tilt)
 	# Stance travels backwards at ground speed. Flex the knee on recovery.
 	for side in [1,0]:
 		var u=fposmod(m.phase+.5*side,1.)
@@ -311,55 +326,44 @@ func draw(node,id,key,p,dir,t,world_x,state="idle",age=-1.,depth=1.):
 		var axis=169. if id==17 else a
 		if id==17: sx=breadth*.92
 		# Keep the shoe horizontal, rotating the shin about its ankle.
-		var shoe=roundf(size.y*(.927 if id==17 else .958))
+		var shoe=roundf(size.y*(.927 if id==17 else .935))
 		if id<12: shoe=size.y-SHOE[id].z
-		var ankle=sole-Vector2(0,(size.y-shoe)*breadth)
+		var sole_height=(size.y-shoe)*breadth
+		var ankle=sole-Vector2(0,sole_height)
+		if not jump and not love:
+			# Roll around the planted heel/toe, not the middle of the ankle.
+			var tip=-15. if id<12 else -12.
+			var pin=Vector2(6. if roll>0. else tip,sole_height)
+			var lock=1.-smoothstep(.57-.25*run,.68-.25*run,u)
+			if u>.86: lock=smoothstep(.86,1.,u)
+			ankle+=(pin-pin.rotated(roll))*lock
+			if u<=.57-.25*run: ankle.y+=rise
 		if id<12:
 			# Rotate a single loafer under the cuff, never the whole pair.
 			var cuff=loafer[id][2]*sx
 			node.draw_set_transform_matrix(pivot*Transform2D(roll,Vector2(.92,1.)*breadth,0.,ankle+Vector2(cuff,0)))
 			node.draw_polygon(loafer[id][0],PackedColorArray([shade]),loafer[id][1],tex)
-		var bend=sqrt(maxf(0.,(leg-(size.y-shoe)*breadth)**2-ankle.length_squared()))*.43
-		var knee=ankle*.5+Vector2(-ankle.y,ankle.x).normalized()*(1.5+lerpf(bend,rise*.68,.52)*gait)
-		if id<12 and not jump:
-			# Keep the trouser crease nearly straight. Lift is concentrated at
-			# toe-off, with a small independent flex during follower recovery.
-			var flex=.45+minf(4.5,maxf(0.,rise)*.27)+gait*.45
-			knee=ankle*.5+Vector2(-ankle.y,ankle.x).normalized()*flex
+		var d=ankle-hip
+		var flex=.45+minf(4.5,maxf(0.,rise)*.27)+gait*.45
+		if id>=12: flex=.8+minf(8.,maxf(0.,rise)*.68)*gait
+		var knee=hip+d*.5+Vector2(-d.y,d.x).normalized()*flex
 		if jump and side: knee=Vector2(-53,10)
-		var mid=roundf((shoe+cut)*.5)
-		for part in 2:
-			var v=knee if part==0 else ankle-knee
-			var y0=(cut+21 if id==17 else cut) if part==0 else mid
-			var y1=mid if part==0 else shoe
-			var overlap=6 if part==0 else 4
-			var region=Rect2(0,y0-overlap,span,y1-y0+overlap+2)
-			# Overlap the top of the loafer even at maximum shin rotation.
-			var extra=SHOE[id].z*breadth*.32 if id<12 and part==1 else 0.
-			var sk=Vector2(sx,(v.length()+extra)/(y1-y0))
-			node.draw_set_transform_matrix(pivot*Transform2D(Vector2.DOWN.angle_to(v),sk,0.,Vector2.ZERO if part==0 else knee))
-			if part==0 and id<12:
-				var start=y0-overlap
-				var end=y1+2
-				for j in 4:
-					var lo=lerpf(start,end,j*.25)
-					var hi=lerpf(start,end,(j+1)*.25)
-					node.draw_set_transform_matrix(pivot*Transform2D(Vector2.DOWN.angle_to(v),sk,0.,Vector2.ZERO)*Transform2D(0.,Vector2(0,lo-y0)))
-					strip(node,tex,a,lo,hi,1.26-.065*j,1.26-.065*(j+1),shade)
-			else:
-				node.draw_texture_rect_region(tex,Rect2(Vector2(-axis,-overlap),region.size),region,shade)
+		# Draw only clean fabric below the old cut. Extend its top under
+		# the moving hem, leaving no stationary section of thigh.
+		var top=hip-(knee-hip).normalized()*(6. if id<12 else 3.)
+		var bottom=ankle+(ankle-knee).normalized()*(SHOE[id].z*breadth*.32 if id<12 else 1.)
+		node.draw_set_transform_matrix(pivot)
+		Joint.limb(node,tex,shade,top,knee,bottom,span,axis,cut+21 if id==17 else cut,shoe,sx,.22 if id<12 else 0.)
 		if id<12: continue
 		node.draw_set_transform_matrix(pivot*Transform2D(roll,Vector2(sx,breadth),0.,ankle))
-		node.draw_texture_rect_region(tex,Rect2(-axis,-2,span,size.y-shoe+2),Rect2(0,shoe-2,span,size.y-shoe+2),shade)
+		foot(node,tex,id,axis,span,shoe,shade)
 	if jump:
 		# Raised arms in silhouette, elbows out on impact.
 		node.draw_set_transform_matrix(pivot)
 		for side in [-1,1]:
 			var elbow=Vector2(47*side,-88)
 			var hand=Vector2(60*side,-139+sin(t*22+side)*9)
-			node.draw_line(Vector2(0,-70),elbow,tint,17,true)
-			node.draw_line(elbow,hand,tint,14,true)
-			node.draw_circle(elbow,8,tint)
+			node.draw_polyline(Joint.bend(Vector2(0,-70),elbow,hand),tint,15.,true)
 			node.draw_circle(hand,9,tint)
 	var tip=Vector2.ZERO
 	if id==17:
@@ -372,7 +376,6 @@ func draw(node,id,key,p,dir,t,world_x,state="idle",age=-1.,depth=1.):
 			Vector2(15,-34),Vector2(19,2),Vector2(-18,2),
 			Vector2(-14,-33),Vector2(-21,-70)]),tint)
 	else:
-		var join=roundf(lerpf(neck,cut,.23))
 		node.draw_set_transform_matrix(shirt*Transform2D(0.,Vector2(0,neck-cut-1)))
 		strip(node,tex,a,neck-1,join+1,head_scale/breadth,1.,tint)
 		# Gentle cloth lag at the hem.
@@ -383,7 +386,8 @@ func draw(node,id,key,p,dir,t,world_x,state="idle",age=-1.,depth=1.):
 		var seam=left.lerp(right,split)
 		var long_hair=id in [11,15,16]
 		for j in 6:
-			var u=(j+1)/6.
+			if j/6.>=hem_u: break
+			var u=minf(hem_u,(j+1)/6.)
 			var y=lerpf(join,cut,u)
 			var offset=.3*sway*(sin(PI*u)+(.43*u if id==17 else 0.))/breadth
 			var hem_y=y-cut+extra_waist*smoothstep(.18,.79,u)/stretch
@@ -412,7 +416,8 @@ func draw(node,id,key,p,dir,t,world_x,state="idle",age=-1.,depth=1.):
 			var pixel=size.y/1200.
 			Blink.paint(node,id,head*Transform2D(0.,Vector2.ONE*pixel,0.,iris-Vector2(120,100)*pixel),close)
 	node.draw_set_transform(Vector2.ZERO)
-	var eye=head*iris
+	crown=head*Vector2(0,-neck)
+	var eye=head*(iris+PUPIL_OFFSET[id]*(size.y/1200.))
 	if id==17 and age>=0. and age<.31:
 		var flare=1.-smoothstep(.13,.31,age)
 		var mark=eye+Vector2(-dir*27,-21)
@@ -423,7 +428,7 @@ func draw(node,id,key,p,dir,t,world_x,state="idle",age=-1.,depth=1.):
 
 	if love and age>.44:
 		node.heart(eye,12,node.ROSE)
-		node.heart(p+Vector2(6*sin(t*5),-(h+bob)*depth-17),10,node.ROSE)
+		node.heart(crown+Vector2(6*sin(t*5),-17),10,node.ROSE)
 	if id in [6,10,11] and not jump:
 		for j in (5 if id>=10 else 2):
 			var pos=p+Vector2((1 if j%2==0 else -1)*(58 if j<2 else 37),-h+20+j*33-bob)*depth
@@ -432,3 +437,31 @@ func draw(node,id,key,p,dir,t,world_x,state="idle",age=-1.,depth=1.):
 				node.draw_line(pos-axis*radius,pos+axis*radius,Color("ffbd37"),3,true)
 			node.draw_circle(pos,radius*.36,Color("fff6ad"))
 	return eye
+
+# Isolate the near shoe from the painted pair. The original alpha on the
+# ankle of the pumps and two straps needs backing when the far foot moves.
+func foot(node,tex,id,axis,span,shoe,tone):
+	var h=tex.get_height()
+	var offset=Vector2(axis,shoe-h)
+	if id==17:
+		node.draw_colored_polygon(PackedVector2Array([
+			Vector2(124,-72)-offset,Vector2(181,-72)-offset,
+			Vector2(151,-38)-offset,Vector2(108,-31)-offset,
+			Vector2(84,-34)-offset]),Color("ffd0b1")*tone)
+		node.draw_texture_rect_region(tex,Rect2(-axis,-2,span,h-shoe+2),Rect2(0,shoe-2,span,h-shoe+2),tone)
+		return
+	var toe=[59.,77.,56.,50.,70.][id-12]
+	var ankle=[94.,111.,90.,80.,102.][id-12]
+	var pts=PackedVector2Array()
+	var uv=PackedVector2Array()
+	if id==13 or id==15:
+		node.draw_colored_polygon(PackedVector2Array([
+			Vector2(ankle,-45)-offset,Vector2(ankle+21,-40)-offset,
+			Vector2(ankle+16,-13)-offset,Vector2(toe+6,-16)-offset,
+			Vector2(toe+13,-27)-offset]),Color("fae9ea")*tone)
+	for point in [Vector2(ankle-3,shoe-h-2),Vector2(span,shoe-h-2),Vector2(span,0),
+			Vector2(toe+4,0),Vector2(toe,-7),Vector2(toe,-18),Vector2(toe+6,-23),
+			Vector2(ankle-10,-30),Vector2(ankle-7,-40)]:
+		pts.append(point-offset)
+		uv.append((point+Vector2(0,h))/tex.get_size())
+	node.draw_polygon(pts,PackedColorArray([tone]),uv,tex)

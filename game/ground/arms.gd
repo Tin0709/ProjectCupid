@@ -1,4 +1,5 @@
 extends RefCounted
+const Joint=preload("res://ground/joint.gd")
 # Source registration at 360 px high: shoulder, elbow, wrist, hand.
 # Rows describe y, sleeve edges and the jacket silhouette behind the sleeve.
 const JOINTS=[
@@ -93,8 +94,35 @@ func prepare(source,index):
 			if v>=(118 if id==14 else 126):
 				color=img.get_pixel(roundi((51 if id==14 else 76+offset.x)*k),roundi(165*k))
 			if v>=(116 if id==14 else 130): right=img.get_width()
+		# Where the hidden sleeve crosses a skirt, continue the existing
+		# pleat to the opposite side of the mask instead of punching a slit.
+		if id in [15,16] and v>=195:
+			edge=right
+			color=img.get_pixel(left-3,y)
+		if id==16 and v>=118 and v<186:
+			right=maxi(right,roundi((76. if v<152 else 80.)*k))
+		if id==13 and v>=145 and v<165:
+			left=mini(left,roundi(61*k))
+			edge=left
+		if id in [8,9] and v>=161. and y/k<204.:
+			color=img.get_pixel(roundi((54+offset.x)*k),mini(y,roundi(176*k)))
 		if right>edge: img.fill_rect(Rect2i(edge,y,right-edge,1),Color.TRANSPARENT)
 		if edge>left: img.fill_rect(Rect2i(left,y,edge-left,1),color)
+	if id<8 or id in [10,11]:
+		# A white matte on the source edges used to show through the far
+		# leg during overlap. Preserve coverage and pull in the fabric color.
+		for y in range(roundi(223*k),roundi(337*k)):
+			for direction in [-1,1]:
+				var x=roundi(img.get_width()*.5)
+				while x>0 and x<img.get_width()-1 and img.get_pixel(x,y).a>.5:
+					x+=direction
+				var fabric=img.get_pixel(x-4*direction,y)
+				for n in range(-1,4):
+					var px=x-n*direction
+					if px<0 or px>=img.get_width(): continue
+					var edge_pixel=img.get_pixel(px,y)
+					if edge_pixel.r>fabric.r+.15:
+						img.set_pixel(px,y,Color(fabric,edge_pixel.a))
 	sleeve=ImageTexture.create_from_image(piece)
 	return ImageTexture.create_from_image(img)
 
@@ -117,13 +145,10 @@ func vest_arm(node,basis,s,e,w,angle,tone):
 	node.draw_set_transform_matrix(basis)
 	node.draw_circle(s,radius,cotton,true,-1,true)
 	node.draw_circle(e,radius*.89,cotton,true,-1,true)
-	for upper in [true,false]:
-		var start=s if upper else e
-		var v=(e if upper else w)-start
-		var r=radius if upper else radius*.91
-		node.draw_set_transform_matrix(basis*Transform2D(Vector2.DOWN.angle_to(v),start))
-		var src=Rect2(91,22,44,90) if upper else Rect2(99,111,44,87)
-		node.draw_texture_rect_region(shirt_sleeve,Rect2(-r,-3,2*r,v.length()+4),src,tone)
+	# Follow the sleeve's diagonal in the source, including the cuff.
+	node.draw_set_transform_matrix(basis)
+	var tip=w+(w-e).normalized()
+	Joint.limb(node,shirt_sleeve,tone,s-(e-s).normalized()*2.,e,tip,147.,117.,22.,199.,radius/22.)
 
 func pose(node,shirt,anchor,cut,m,time,far):
 	var side=-1. if far else 1.
@@ -151,9 +176,9 @@ func pose(node,shirt,anchor,cut,m,time,far):
 	if hand!=null:
 		vest_arm(node,basis,s,e,w,fore_angle-.06*m.drift,tone)
 		return
-	segment(node,basis,shoulder,s,arm_angle,0,elbow.y+3,tone)
-	if id==17:
-		segment(node,basis,elbow,e,fore_angle,elbow.y-3,360,tone)
-	else:
-		segment(node,basis,elbow,e,fore_angle,elbow.y-4,wrist.y+1,tone)
+	node.draw_set_transform_matrix(basis)
+	var height=sleeve.get_height()/k
+	var bottom=height if id==17 else wrist.y+1.-origin.y
+	Joint.sleeve(node,sleeve,tone,elbow.x,e,0.,elbow.y-origin.y,bottom,sleeve.get_width()/k,height,arm_angle,fore_angle)
+	if id!=17:
 		segment(node,basis,wrist,w,fore_angle-.06*m.drift,wrist.y-2,360,tone)

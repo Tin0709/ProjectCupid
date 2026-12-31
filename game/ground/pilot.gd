@@ -97,6 +97,7 @@ func _draw():
 	var hot=pick(hover)
 	var teacher=Vector2(patrol_x-camera,604)
 	var beams=[]
+	var rival_heads=[]
 	var dest=Vector2.ZERO
 	var look=face
 	var px=x-camera
@@ -113,10 +114,11 @@ func _draw():
 		if reactions.has(r.id) and clock-reactions[r.id][0]<.6:
 			pose=reactions[r.id][1]
 		var eye=cast.draw(self,RIVALS[r.id],-r.id-2,p,dir,clock,r.x,pose,0.,RIVAL_DEPTH)
+		rival_heads.append(cast.crown)
 		if fight: beams.append(eye)
 		elif alert:
-			label("!",p.x,p.y-cast.HEIGHT[RIVALS[r.id]]*RIVAL_DEPTH-43,30,ROSE)
-			meter(p.x,p.y-cast.HEIGHT[RIVALS[r.id]]*RIVAL_DEPTH-17,62,6,r.alert/cfg.reaction_time,GOLD,INK)
+			label("!",cast.crown.x,cast.crown.y-43,30,ROSE)
+			meter(cast.crown.x,cast.crown.y-17,62,6,r.alert/cfg.reaction_time,GOLD,INK)
 	for n in followers:
 		var p=Vector2(n.x-camera,556)
 		cast.draw(self,n.skin,n.id,p,face,clock,n.x,"follow",clock-n.joined,.95*NPC_SCALE)
@@ -131,13 +133,17 @@ func _draw():
 		else:
 			cast.draw(self,n.skin,n.id,p,n.dir,clock,n.x,"idle",0.,depth)
 			if (hot==n and mode=="free") or n.bank>0:
-				meter(p.x,minf(268,p.y-cast.HEIGHT[n.skin]*depth-17),75,8,n.bank,ROSE,INK)
-				heart(p-Vector2(0,maxf(p.y-268,cast.HEIGHT[n.skin]*depth+17)+18),10,ROSE if abs(x-n.x)<=cfg.interaction_range else INK)
+				var marker=cast.crown-Vector2(0,17)
+				for other in rival_heads:
+					var clear=1.-smoothstep(67.,99.,absf(marker.x-other.x))
+					marker.y=lerpf(marker.y,minf(marker.y,other.y-14.),clear)
+				meter(marker.x,marker.y,75,8,n.bank,ROSE,INK)
+				heart(marker-Vector2(0,18),10,ROSE if abs(x-n.x)<=cfg.interaction_range else INK)
 	var impact=cfg.penalty_duration-stun if knocked_down else -1.
 	if teacher.x>-140 and teacher.x<width+140:
 		var alert=abs(patrol_x-x)<200 and shield<=0 and dodge<=0
 		cast.draw(self,17,-1,teacher,patrol_dir,clock,patrol_x,"warn" if alert else "idle",impact,.98*NPC_SCALE)
-	if abs(patrol_x-x)<335: label("!",teacher.x,teacher.y-cast.HEIGHT[17]*.98*NPC_SCALE-20,28,ROSE)
+		if abs(patrol_x-x)<335: label("!",cast.crown.x,cast.crown.y-20,28,ROSE)
 	var at=Vector2(px,625)
 	cast.shadow(self,at,60*CAST_SCALE)
 	hero.allow_blink=not knocked_down and mode=="free"
