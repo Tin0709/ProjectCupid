@@ -4,7 +4,7 @@ extends "res://koharu_brown/brown.gd"
 func tumble(node,at,dir,u):
 	canvas=weakref(node)
 	var f=smoothstep(0.,.26,u)*(1.-smoothstep(.68,1.,u))
-	root=Transform2D(0.,Vector2(dir*UNIT,UNIT),0.,at)
+	root=Transform2D(0.,Vector2(dir*UNIT,UNIT)*display_scale,0.,at)
 	var hip=Vector2(-80*f,-465+382*f-90*sin(PI*clampf(u/.3,0,1)))
 	var angle=-.42*f-.14*sin(PI*u)
 	var waist=hip+Vector2(0,-27).rotated(angle)

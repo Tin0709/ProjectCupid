@@ -6,6 +6,7 @@ const UNIT=280./906.
 const FACE_SCALE=.218
 const ANCHOR=Vector2(481,986)
 const PUPIL=Vector2(271,646)
+var display_scale=1.
 var trail=0.
 var old_velocity=0.
 
@@ -101,7 +102,7 @@ func paint(node,at,dir):
 	var air=smoothstep(.09,.34,jump)*(1.-smoothstep(.56,.82,jump))
 	var u=clampf((jump-.09)/.72,0.,1.)
 	var crouch=24.*sin(PI*clampf(jump/.12,0.,1.))+36.*sin(PI*clampf((jump-.8)/.2,0.,1.))
-	root=Transform2D(0.,Vector2(view*UNIT,UNIT),0.,at-Vector2(0,428.*u*(1.-u)))
+	root=Transform2D(0.,Vector2(view*UNIT,UNIT)*display_scale,0.,at-Vector2(0,428.*u*(1.-u))*display_scale)
 	var eye
 	if action>.68:
 		var hit=sin(PI*clampf(hold/.32,0.,1.))

@@ -11,6 +11,7 @@ const HEAD=[72,73,73,72,69,69,73,70,70,68,68,66,63,66,66,62,64,69]
 const WIDTH=[.36,.365,.36,.37,.35,.36,.36,.37,.24,.24,.195,.20,.27,.27,.27,.27,.27,.18]
 const LEG=[129,133,131,133,121,123,126,128,128,130,134,134,99,103,102,101,102,82]
 var art=[]
+var arms=[]
 var foreground=Transform2D.IDENTITY
 var forearm=PackedVector2Array()
 
@@ -39,14 +40,20 @@ class Motion:
 	var lean=0.
 	var direction=1.
 	var stride=108.
+	var drift=0.
+	var tail=0.
+	var velocity=0.
 
-	func advance(at,t,dir,pose,id):
+	func advance(at,t,dir,pose,id,depth):
 		if face==0 or t-last_time>.24:
 			x=at
 			last_time=t
 			face=dir
 			gait=0.
 			run=0.
+			velocity=0.
+			drift=0.
+			tail=0.
 		var dt=maxf(0.,t-last_time)
 		if pose!=state:
 			state=pose
@@ -63,16 +70,26 @@ class Motion:
 		if walking: direction=signf(dx)*dir
 		gait=move_toward(gait,float(walking),dt*8.)
 		run=move_toward(run,smoothstep(165.,385.,speed),dt*6.)
-		stride=lerpf(91. if id==17 else (106. if id>=12 else 115.),173.,run)
+		stride=depth*lerpf(91. if id==17 else (106. if id>=12 else 115.),173.,run)
 		if walking: phase=fposmod(phase+direction*absf(dx)/stride,1.)
 		lean=move_toward(lean,float(pose in ["battle","alert","warn"]),dt*7.)
+		# Two damped stages: fringe follows acceleration, ends lag behind.
+		var v=clampf(dx*dir/dt/230.,-1.,1.)
+		var impulse=clampf((v-velocity)/dt*.065,-1.,1.)
+		velocity=v
+		var wind=.27*sin(t*3.+id)+gait*(.65*sin(TAU*phase-.8)+.45*run)
+		wind+=impulse*1.8+sin(PI*turn/.14)*1.25
+		drift=lerpf(drift,wind,1.-exp(-dt*17.))
+		tail=lerpf(tail,drift+.4*v,1.-exp(-dt*8.))
 		x=at
 		last_time=t
 
 
 func _init():
 	for i in HEIGHT.size():
-		art.append(load("res://ground/c%d.png"%i))
+		var arm=preload("res://ground/arms.gd").new()
+		art.append(arm.prepare(load("res://ground/c%d.png"%i),i))
+		arms.append(arm)
 
 func shadow(node,p,r):
 	node.draw_set_transform(p,0,Vector2(1,.23))
@@ -127,6 +144,37 @@ func ruler_prop(node,ruler):
 		node.draw_line(Vector2(x,-3),Vector2(x,0 if j%2==0 else -1),Color("975530"),1.)
 	node.draw_circle(Vector2.ZERO,6,Color("ffd1ad"))
 
+# Deform the outer silhouette only. The central eye/cheek panel stays rigid.
+# Bun styles have a single moving side lock below the ear.
+func portrait_mesh(node,tex,id,a,neck,drift,tint):
+	var w=float(tex.get_width())
+	var h=float(tex.get_height())
+	var bun=id==14 or id==17
+	var edge=.70 if id==13 else .65
+	var cols=[0.,.11,edge,1.] if not bun else [0.,.31,.43,.55,1.]
+	var rows=[0.,.39,.62,.83,1.+1./neck]
+	var prev=PackedVector2Array()
+	for j in rows.size():
+		var v=rows[j]
+		var row=PackedVector2Array()
+		for i in cols.size():
+			var weight=0.
+			if bun:
+				if i==2 and j==3: weight=.42
+			elif i==0:
+				weight=.48 if j==1 else 0.
+			elif i==3:
+				weight=[0.,.18,.64,1.,0.][j]
+				if id==13: weight*=2.7
+			var shift=weight*drift*neck/70.
+			row.append(Vector2(cols[i]*w-a+shift,(v-1.)*neck-absf(shift)*.22))
+			if i>0 and j>0:
+				var y0=rows[j-1]*neck/h
+				var y1=v*neck/h
+				node.draw_primitive([prev[i-1],prev[i],row[i],row[i-1]],[tint],
+					[Vector2(cols[i-1],y0),Vector2(cols[i],y0),Vector2(cols[i],y1),Vector2(cols[i-1],y1)],tex)
+		prev=row
+
 func draw(node,id,key,p,dir,t,world_x,state="idle",age=-1.,depth=1.):
 	var tex=art[id]
 	var size=tex.get_size()
@@ -143,7 +191,7 @@ func draw(node,id,key,p,dir,t,world_x,state="idle",age=-1.,depth=1.):
 	var stretch=torso/(cut-neck)
 	if not steps.has(key): steps[key]=Motion.new()
 	var m=steps[key]
-	m.advance(world_x,t,dir,state,id)
+	m.advance(world_x,t,dir,state,id,depth)
 	var q=TAU*m.phase
 	var elapsed=t-m.since
 	var jump=state=="shock"
@@ -194,6 +242,9 @@ func draw(node,id,key,p,dir,t,world_x,state="idle",age=-1.,depth=1.):
 		base=base*Transform2D(-tilt,Vector2(0,-leg-bob))*Transform2D(0.,Vector2(0,leg+bob))
 		tilt=0.
 	var pivot=base*Transform2D(0.,Vector2(0,-leg-bob))
+	var body=pivot*Transform2D(-tilt,Vector2.ZERO)
+	var shirt=body*Transform2D(0.,Vector2(breadth,stretch),0.,Vector2.ZERO)
+	if id!=17 and not jump: arms[id].pose(node,shirt,a,cut,m,t,true)
 	# Stance travels backwards at ground speed. Flex the knee on recovery.
 	for side in [1,0]:
 		var u=fposmod(m.phase+.5*side,1.)
@@ -204,9 +255,11 @@ func draw(node,id,key,p,dir,t,world_x,state="idle",age=-1.,depth=1.):
 		var dx=lerpf(-4. if side else 3.,step_x*m.stride/depth,gait)
 		var rise=gait*lerpf((-foot.y-43.)*gait_curve.UNIT,flight*(28.+9.*sin(TAU*swing)),run)
 		var roll=-gait*lerpf(foot.z*.48,flight*(.45*sin(TAU*swing)+.24),run)
+		if id<12 and not jump:
+			rise*=lerpf(.65,.52,run)
 		if love:
 			dx=lerpf(dx,18. if side else -10.,1.-gait)
-			rise+=lerpf(23. if side else 2.,3.,gait)+5.*absf(sin(t*6+id))
+			rise+=lerpf(12. if side else 2.,3.,gait)+5.*absf(sin(t*6+id))
 			dx*=1.-fall
 			rise*=1.-fall
 		if jump:
@@ -228,7 +281,11 @@ func draw(node,id,key,p,dir,t,world_x,state="idle",age=-1.,depth=1.):
 		var ankle=sole-Vector2(0,(size.y-shoe)*breadth)
 		var bend=sqrt(maxf(0.,(leg-(size.y-shoe)*breadth)**2-ankle.length_squared()))*.43
 		var knee=ankle*.5+Vector2(-ankle.y,ankle.x).normalized()*(1.5+lerpf(bend,rise*.68,.52)*gait)
-		if love: knee.x-=rise*.52*(1.-gait)
+		if id<12 and not jump:
+			# Keep the trouser crease nearly straight. Lift is concentrated at
+			# toe-off, with a small independent flex during follower recovery.
+			var flex=.45+minf(4.5,maxf(0.,rise)*.27)+gait*.45
+			knee=ankle*.5+Vector2(-ankle.y,ankle.x).normalized()*flex
 		if jump and side: knee=Vector2(-53,10)
 		var mid=roundf((shoe+cut)*.5)
 		for part in 2:
@@ -240,8 +297,13 @@ func draw(node,id,key,p,dir,t,world_x,state="idle",age=-1.,depth=1.):
 			var sk=Vector2(sx,v.length()/(y1-y0))
 			node.draw_set_transform_matrix(pivot*Transform2D(Vector2.DOWN.angle_to(v),sk,0.,Vector2.ZERO if part==0 else knee))
 			if part==0 and id<12:
-				node.draw_set_transform_matrix(pivot*Transform2D(Vector2.DOWN.angle_to(v),sk,0.,Vector2.ZERO)*Transform2D(0.,Vector2(0,-overlap)))
-				strip(node,tex,a,y0-overlap,y1+2,1.38,1.,shade)
+				var start=y0-overlap
+				var end=y1+2
+				for j in 4:
+					var lo=lerpf(start,end,j*.25)
+					var hi=lerpf(start,end,(j+1)*.25)
+					node.draw_set_transform_matrix(pivot*Transform2D(Vector2.DOWN.angle_to(v),sk,0.,Vector2.ZERO)*Transform2D(0.,Vector2(0,lo-y0)))
+					strip(node,tex,a,lo,hi,1.26-.065*j,1.26-.065*(j+1),shade)
 			else:
 				node.draw_texture_rect_region(tex,Rect2(Vector2(-axis,-overlap),region.size),region,shade)
 		node.draw_set_transform_matrix(pivot*Transform2D(roll,Vector2(sx,breadth),0.,ankle))
@@ -256,7 +318,6 @@ func draw(node,id,key,p,dir,t,world_x,state="idle",age=-1.,depth=1.):
 			node.draw_line(elbow,hand,tint,14,true)
 			node.draw_circle(elbow,8,tint)
 			node.draw_circle(hand,9,tint)
-	var body=pivot*Transform2D(-tilt,Vector2.ZERO)
 	var tip=Vector2.ZERO
 	if id==17:
 		tip=patrol_arm(node,body,torso,q,gait,m.lean,age)
@@ -268,28 +329,38 @@ func draw(node,id,key,p,dir,t,world_x,state="idle",age=-1.,depth=1.):
 			Vector2(15,-34),Vector2(19,2),Vector2(-18,2),
 			Vector2(-14,-33),Vector2(-21,-70)]),tint)
 	else:
-		var shirt=body*Transform2D(0.,Vector2(breadth,stretch),0.,Vector2.ZERO)
 		var join=roundf(lerpf(neck,cut,.23))
 		node.draw_set_transform_matrix(shirt*Transform2D(0.,Vector2(0,neck-cut-1)))
 		strip(node,tex,a,neck-1,join+1,head_scale/breadth,1.,tint)
-		# Sleeve and hand share the painted jacket. Bias the trailing edge,
-		# leaving the collar and the hip attachment fixed.
+		# Gentle cloth lag at the hem.
 		node.draw_set_transform_matrix(shirt)
 		var left=Vector2(-a,join-cut)
 		var right=left+Vector2(size.x,0.)
+		var split=.71 if id!=15 else .57
+		var seam=left.lerp(right,split)
+		var long_hair=id in [11,15,16]
 		for j in 6:
 			var u=(j+1)/6.
 			var y=lerpf(join,cut,u)
-			var offset=sway*(sin(PI*u)+(.43*u if id==17 else 0.))/breadth
+			var offset=.3*sway*(sin(PI*u)+(.43*u if id==17 else 0.))/breadth
 			var l=Vector2(-a+offset*.35,y-cut)
 			var r=Vector2(size.x-a+offset*1.45,y-cut)
 			var v0=(left.y+cut)/size.y
 			var v1=y/size.y
-			node.draw_primitive([left,right,r,l],[tint],[Vector2(0,v0),Vector2(1,v0),Vector2(1,v1),Vector2(0,v1)],tex)
+			if long_hair:
+				var joint=l.lerp(r,split)
+				var weight=smoothstep(0.,.48 if id!=16 else .68,u)
+				r.x+=m.tail*weight*4.2/breadth
+				node.draw_primitive([left,seam,joint,l],[tint],[Vector2(0,v0),Vector2(split,v0),Vector2(split,v1),Vector2(0,v1)],tex)
+				node.draw_primitive([seam,right,r,joint],[tint],[Vector2(split,v0),Vector2(1,v0),Vector2(1,v1),Vector2(split,v1)],tex)
+				seam=joint
+			else:
+				node.draw_primitive([left,right,r,l],[tint],[Vector2(0,v0),Vector2(1,v0),Vector2(1,v1),Vector2(0,v1)],tex)
 			left=l
 			right=r
+		arms[id].pose(node,shirt,a,cut,m,t,false)
 	node.draw_set_transform_matrix(head)
-	node.draw_texture_rect_region(tex,Rect2(-a,-neck,size.x,neck+1),Rect2(0,0,size.x,neck+1),tint)
+	portrait_mesh(node,tex,id,a,neck,m.drift,tint)
 	node.draw_set_transform(Vector2.ZERO)
 	var eye=head*Vector2(size.x*EYE[id]-a,size.y*(.19 if id==17 else .227)-neck)
 	if id==17 and age>=0. and age<.31:
