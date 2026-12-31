@@ -82,6 +82,9 @@ func _draw():
 	if not is_node_ready(): return
 	font_bold.base_font=ThemeDB.fallback_font
 	var hot=pick(hover)
+	var teacher=Vector2(patrol_x-camera,604)
+	if teacher.x>-130 and teacher.x<width+130:
+		cast.draw(self,17,-1,teacher,patrol_dir,clock,patrol_x)
 	var beams=[]
 	var dest=Vector2.ZERO
 	var look=face
@@ -112,17 +115,16 @@ func _draw():
 			if (hot==n and mode=="free") or n.bank>0:
 				meter(p.x,p.y-304,75,8,n.bank,ROSE,INK)
 				heart(p-Vector2(0,322),10,ROSE if abs(x-n.x)<=cfg.interaction_range else INK)
-	var teacher=Vector2(patrol_x-camera,604)
-	if teacher.x>-130 and teacher.x<width+130:
-		cast.draw(self,17,-1,teacher,patrol_dir,clock,patrol_x)
-		if abs(patrol_x-x)<335: label("!",teacher.x,268,28,ROSE)
+	if abs(patrol_x-x)<335: label("!",teacher.x,268,28,ROSE)
 	var at=Vector2(px,625)
 	cast.shadow(self,at,60)
 	var source=hero.tumble(self,at,look,1.-stun/cfg.penalty_duration) if knocked_down else hero.paint(self,at,look)
 	if knocked_down:
 		for j in 3: ac_star(source.x+44*cos(clock*8+j*TAU/3.),source.y-76+8*sin(clock*8+j*TAU/3.),8)
 	if mode!="free":
-		for v in beams: laser(v,dest,Color("ffac26"))
+		for v in beams:
+			laser(v,dest,Color("ffac26"))
+			heart(v-Vector2(0,92),12,GOLD)
 		for i in 3:
 			var path=PackedVector2Array()
 			for j in 7:

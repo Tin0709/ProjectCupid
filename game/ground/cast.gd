@@ -94,7 +94,11 @@ func draw(node,id,key,p,dir,t,world_x,state="idle",age=0.):
 		var chin=roundf(.37*size.y)
 		node.draw_texture_rect_region(tex,Rect2(-a,-cut,size.x,chin),Rect2(0,0,size.x,chin),tint)
 		node.draw_set_transform_matrix(pivot)
-		node.draw_line(Vector2(0,-82),Vector2(0,1),tint,32)
+		node.draw_colored_polygon(PackedVector2Array([
+			Vector2(-12,-89),Vector2(11,-89),Vector2(23,-71),
+			Vector2(16,-34),Vector2(21,2),Vector2(-19,2),
+			Vector2(-15,-33),Vector2(-23,-70)]),tint)
+		node.draw_circle(Vector2(0,-69),21,tint)
 	else:
 		node.draw_texture_rect_region(tex,Rect2(-a,-cut,size.x,cut),Rect2(0,0,size.x,cut),tint)
 	node.draw_set_transform(Vector2.ZERO)
@@ -104,5 +108,9 @@ func draw(node,id,key,p,dir,t,world_x,state="idle",age=0.):
 		node.heart(p+Vector2(6*sin(t*5),-h-17-bob),10,node.ROSE)
 	if id in [6,10,11] and not jump:
 		for j in (5 if id>=10 else 2):
-			node.ac_star(p.x+cos(j*3.9)*54,p.y-h+23+j*38-bob,6+3*sin(t*5+j))
+			var pos=p+Vector2((1 if j%2==0 else -1)*(67 if j<2 else 43),-h+23+j*38-bob)
+			var radius=7+3*sin(t*5+j)
+			for axis in [Vector2.UP,Vector2.RIGHT]:
+				node.draw_line(pos-axis*radius,pos+axis*radius,Color("ffbd37"),3,true)
+			node.draw_circle(pos,radius*.36,Color("fff6ad"))
 	return eye
