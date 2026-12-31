@@ -2,6 +2,7 @@ extends "res://main.gd"
 
 var hero=preload("res://ground/player.gd").new()
 var cast=preload("res://ground/cast.gd").new()
+var reactions={}
 var contact=0.
 var ticks=0.
 const ROSTER=[0,4,2,3,5,1,6,7,8,9,10,11]
@@ -27,6 +28,7 @@ func reset():
 	super()
 	hero.reset_motion()
 	cast.steps.clear()
+	reactions.clear()
 	contact=0.
 	ticks=0.
 
@@ -43,7 +45,13 @@ func _input(e):
 		return
 	super(e)
 
+func lose(hit):
+	if not hit:
+		for r in engaged: reactions[r.id]=[clock,"victory"]
+	super(hit)
+
 func win():
+	for r in engaged: reactions[r.id]=[clock,"defeat"]
 	target.joined=clock
 	super()
 	say("Đi qua tim để nhặt",true)
@@ -60,7 +68,7 @@ func step(dt):
 	hero.advance(dt,x,face if target.is_empty() else (1 if target.x>=x else -1),speed,contact,dodge/cfg.dodge_duration)
 	if clock>20 and cast.steps.size()>70:
 		for key in cast.steps.keys():
-			if clock-cast.steps[key].z>10: cast.steps.erase(key)
+			if clock-cast.steps[key].last_time>10: cast.steps.erase(key)
 
 func strike(p):
 	for layer in 3:
@@ -83,8 +91,6 @@ func _draw():
 	font_bold.base_font=ThemeDB.fallback_font
 	var hot=pick(hover)
 	var teacher=Vector2(patrol_x-camera,604)
-	if teacher.x>-130 and teacher.x<width+130:
-		cast.draw(self,17,-1,teacher,patrol_dir,clock,patrol_x,"idle",0.,.98)
 	var beams=[]
 	var dest=Vector2.ZERO
 	var look=face
@@ -98,7 +104,10 @@ func _draw():
 			p.x+=side*64.*smoothstep(0.,.22,contact-cfg.reaction_time)
 		var alert=r.alert>0 and not fight
 		var dir=r.dir if not (fight or alert) else (1 if target.x>r.x else -1)
-		var eye=cast.draw(self,RIVALS[r.id],-r.id-2,p,dir,clock,r.x,"battle" if fight else "idle",0.,.925)
+		var pose="battle" if fight else ("alert" if alert else "idle")
+		if reactions.has(r.id) and clock-reactions[r.id][0]<.6:
+			pose=reactions[r.id][1]
+		var eye=cast.draw(self,RIVALS[r.id],-r.id-2,p,dir,clock,r.x,pose,0.,.925)
 		if fight: beams.append(eye)
 		elif alert:
 			label("!",p.x,p.y-cast.HEIGHT[RIVALS[r.id]]*.925-43,30,ROSE)
@@ -119,10 +128,15 @@ func _draw():
 			if (hot==n and mode=="free") or n.bank>0:
 				meter(p.x,minf(233,p.y-cast.HEIGHT[n.skin]*depth-17),75,8,n.bank,ROSE,INK)
 				heart(p-Vector2(0,maxf(p.y-233,cast.HEIGHT[n.skin]*depth+17)+18),10,ROSE if abs(x-n.x)<=cfg.interaction_range else INK)
+	var impact=cfg.penalty_duration-stun if knocked_down else -1.
+	if teacher.x>-140 and teacher.x<width+140:
+		var alert=abs(patrol_x-x)<200 and shield<=0 and dodge<=0
+		cast.draw(self,17,-1,teacher,patrol_dir,clock,patrol_x,"warn" if alert else "idle",impact,.98)
 	if abs(patrol_x-x)<335: label("!",teacher.x,teacher.y-cast.HEIGHT[17]-20,28,ROSE)
 	var at=Vector2(px,625)
 	cast.shadow(self,at,60)
 	var source=hero.tumble(self,at,look,1.-stun/cfg.penalty_duration) if knocked_down else hero.paint(self,at,look)
+	cast.finish_swing(self,impact)
 	if knocked_down:
 		for j in 3: ac_star(source.x+44*cos(clock*8+j*TAU/3.),source.y-76+8*sin(clock*8+j*TAU/3.),8)
 	if mode!="free":
