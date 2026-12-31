@@ -26,6 +26,8 @@ const MASK=[
 const GROUP=[0,0,0,0,1,1,2,2,3,3,4,3,5,6,7,8,9,10]
 const SHIFT=[0,2,0,4,0,-9,0,-8,0,-7,0,-8,0,0,0,0,0,0]
 var sleeve
+var shirt_sleeve
+var hand
 var shoulder:Vector2
 var elbow:Vector2
 var wrist:Vector2
@@ -86,6 +88,11 @@ func prepare(source,index):
 				color=img.get_pixel(roundi((53+offset.x)*k),y)
 			if id in [4,5] and v>225:
 				color=img.get_pixel(roundi((89+offset.x)*k),y)
+		if id in [4,5,14] and v<150:
+			# Do not stretch the neckline stripe or leave the old sleeve behind.
+			if v>=(118 if id==14 else 126):
+				color=img.get_pixel(roundi((51 if id==14 else 76+offset.x)*k),roundi(165*k))
+			if v>=(116 if id==14 else 130): right=img.get_width()
 		if right>edge: img.fill_rect(Rect2i(edge,y,right-edge,1),Color.TRANSPARENT)
 		if edge>left: img.fill_rect(Rect2i(left,y,edge-left,1),color)
 	sleeve=ImageTexture.create_from_image(piece)
@@ -97,6 +104,26 @@ func segment(node,basis,start,end,angle,top,bottom,color):
 	var size=Vector2(sleeve.get_width()/k,y1-y0)
 	node.draw_set_transform_matrix(basis*Transform2D(angle,end))
 	node.draw_texture_rect_region(sleeve,Rect2(Vector2(-start.x,y0-start.y),size),Rect2(Vector2(0,(y0-origin.y)*k),size*k),color)
+
+func vest_arm(node,basis,s,e,w,angle,tone):
+	var girl=id==14
+	var radius=7.8 if girl else 10.
+	var cotton=Color("f9e9e9")*tone
+	# Shoulder cap, elbow and cuff overlap. The hand rotates about the wrist.
+	node.draw_set_transform_matrix(basis*Transform2D(angle,w))
+	var palm=Rect2(101,202,42,40) if girl else Rect2(128,165,39,30)
+	var width=14. if girl else 18.
+	node.draw_texture_rect_region(hand,Rect2(-width*.5,-2,width,17. if girl else 18.),palm,tone)
+	node.draw_set_transform_matrix(basis)
+	node.draw_circle(s,radius,cotton,true,-1,true)
+	node.draw_circle(e,radius*.89,cotton,true,-1,true)
+	for upper in [true,false]:
+		var start=s if upper else e
+		var v=(e if upper else w)-start
+		var r=radius if upper else radius*.91
+		node.draw_set_transform_matrix(basis*Transform2D(Vector2.DOWN.angle_to(v),start))
+		var src=Rect2(91,22,44,90) if upper else Rect2(99,111,44,87)
+		node.draw_texture_rect_region(shirt_sleeve,Rect2(-r,-3,2*r,v.length()+4),src,tone)
 
 func pose(node,shirt,anchor,cut,m,time,far):
 	var side=-1. if far else 1.
@@ -121,12 +148,12 @@ func pose(node,shirt,anchor,cut,m,time,far):
 	var s=shoulder+reach+Vector2(-12 if far else 0,0)
 	var e=s+(elbow-shoulder).rotated(arm_angle)
 	var w=e+(wrist-elbow).rotated(fore_angle)
+	if hand!=null:
+		vest_arm(node,basis,s,e,w,fore_angle-.06*m.drift,tone)
+		return
 	segment(node,basis,shoulder,s,arm_angle,0,elbow.y+3,tone)
 	if id==17:
 		segment(node,basis,elbow,e,fore_angle,elbow.y-3,360,tone)
 	else:
 		segment(node,basis,elbow,e,fore_angle,elbow.y-4,wrist.y+1,tone)
-		if id in [4,5,14]:
-			node.draw_set_transform_matrix(basis)
-			node.draw_circle(w+Vector2.DOWN.rotated(fore_angle)*5.,6.2,Color("ffdfca")*tone)
 		segment(node,basis,wrist,w,fore_angle-.06*m.drift,wrist.y-2,360,tone)

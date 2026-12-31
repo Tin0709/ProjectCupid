@@ -7,7 +7,8 @@ var contact=0.
 var ticks=0.
 # 233 px in a 1200-wide reference fitted to the 1280-wide pilot.
 const CAST_SCALE=249./280.
-const RIVAL_DEPTH=.925*CAST_SCALE
+const NPC_SCALE=.98*CAST_SCALE
+const RIVAL_DEPTH=.925*NPC_SCALE
 const ROSTER=[0,4,2,3,5,1,6,7,8,9,10,11]
 const RIVALS=[12,13,14,15,16,13]
 
@@ -80,7 +81,7 @@ func strike(p):
 		for i in 32:
 			var theta=TAU*i/32.
 			var size=(1. if i%2 else .7)*(1.-layer*.055)*(.96+.045*sin(i+floor(clock*28)))
-			poly.append(p+Vector2(113*cos(theta),186*sin(theta))*size*CAST_SCALE)
+			poly.append(p+Vector2(113*cos(theta),186*sin(theta))*size*NPC_SCALE)
 		draw_colored_polygon(poly,Color(["ff44aecc","fff2fa","ff98e0cd"][layer]))
 
 func laser(a,b,c):
@@ -118,14 +119,14 @@ func _draw():
 			meter(p.x,p.y-cast.HEIGHT[RIVALS[r.id]]*RIVAL_DEPTH-17,62,6,r.alert/cfg.reaction_time,GOLD,INK)
 	for n in followers:
 		var p=Vector2(n.x-camera,556)
-		cast.draw(self,n.skin,n.id,p,face,clock,n.x,"follow",clock-n.joined,.95*CAST_SCALE)
+		cast.draw(self,n.skin,n.id,p,face,clock,n.x,"follow",clock-n.joined,.95*NPC_SCALE)
 	for n in people:
 		var p=Vector2(n.x-camera,n.y)
-		var depth=CAST_SCALE*lerpf(.92,.97,clampf((n.y-544.)/39.,0.,1.))
+		var depth=NPC_SCALE*lerpf(.92,.97,clampf((n.y-544.)/39.,0.,1.))
 		if p.x < -130 or p.x>width+130: continue
 		if n==target:
 			look=1 if n.x>=x else -1
-			strike(p-Vector2(0,173*CAST_SCALE))
+			strike(p-Vector2(0,173*NPC_SCALE))
 			dest=cast.draw(self,n.skin,n.id,p,-look,clock,n.x,"shock",0.,depth)
 		else:
 			cast.draw(self,n.skin,n.id,p,n.dir,clock,n.x,"idle",0.,depth)
@@ -135,8 +136,8 @@ func _draw():
 	var impact=cfg.penalty_duration-stun if knocked_down else -1.
 	if teacher.x>-140 and teacher.x<width+140:
 		var alert=abs(patrol_x-x)<200 and shield<=0 and dodge<=0
-		cast.draw(self,17,-1,teacher,patrol_dir,clock,patrol_x,"warn" if alert else "idle",impact,.98*CAST_SCALE)
-	if abs(patrol_x-x)<335: label("!",teacher.x,teacher.y-cast.HEIGHT[17]*.98*CAST_SCALE-20,28,ROSE)
+		cast.draw(self,17,-1,teacher,patrol_dir,clock,patrol_x,"warn" if alert else "idle",impact,.98*NPC_SCALE)
+	if abs(patrol_x-x)<335: label("!",teacher.x,teacher.y-cast.HEIGHT[17]*.98*NPC_SCALE-20,28,ROSE)
 	var at=Vector2(px,625)
 	cast.shadow(self,at,60*CAST_SCALE)
 	var source=hero.tumble(self,at,look,1.-stun/cfg.penalty_duration) if knocked_down else hero.paint(self,at,look)

@@ -10,7 +10,16 @@ const COLLAR=[197,202,206,199,192,186,208,189,293,275,341,312,221,243,234,210,22
 const HEAD=[72,73,73,72,69,69,73,70,70,68,68,66,63,66,66,62,64,69]
 const WIDTH=[.36,.365,.36,.37,.35,.36,.36,.37,.24,.24,.195,.20,.27,.27,.27,.27,.27,.18]
 const LEG=[129,133,131,133,121,123,126,128,128,130,134,134,99,103,102,101,102,82]
+# Each male sheet has two overlapping shoes. Register only the near shoe:
+# toe x, heel x, distance from sole to clean trouser cuff (source pixels).
+const SHOE=[
+	Vector3i(76,155,40),Vector3i(86,164,40),Vector3i(81,160,40),Vector3i(87,165,40),
+	Vector3i(97,171,39),Vector3i(85,159,39),Vector3i(90,168,40),Vector3i(76,152,40),
+	Vector3i(123,237,57),Vector3i(105,217,57),Vector3i(137,269,69),Vector3i(127,261,69)]
+const TOE_EDGE=[Vector2(0.,.65),Vector2(.06,.54),Vector2(.33,.28),
+	Vector2(.38,.17),Vector2(.94,.17),Vector2(1.,.54),Vector2(1.,1.),Vector2(.04,1.),Vector2(0.,.88)]
 var art=[]
+var loafer=[]
 var arms=[]
 var foreground=Transform2D.IDENTITY
 var forearm=PackedVector2Array()
@@ -90,6 +99,22 @@ func _init():
 		var arm=preload("res://ground/arms.gd").new()
 		art.append(arm.prepare(load("res://ground/c%d.png"%i),i))
 		arms.append(arm)
+		if i<12:
+			var reg=SHOE[i]
+			var width=reg.y-reg.x
+			var size=art[i].get_size()
+			var pts=PackedVector2Array()
+			var uv=PackedVector2Array()
+			for v in TOE_EDGE:
+				var pixel=v*Vector2(width,reg.z)
+				pts.append(pixel-Vector2(width*.68,0))
+				uv.append((pixel+Vector2(reg.x,size.y-reg.z))/size)
+			loafer.append([pts,uv,reg.y-width*.45-size.x*ANKLE[i]])
+	# The painted vest pose hides the fingers behind the back. Use complete
+	# hands and shirt sleeves from the same approved cast on the existing bones.
+	for i in [4,5,14]:
+		arms[i].shirt_sleeve=arms[15].sleeve
+		arms[i].hand=arms[15 if i==14 else 6].sleeve
 
 func shadow(node,p,r):
 	node.draw_set_transform(p,0,Vector2(1,.23))
@@ -186,7 +211,10 @@ func draw(node,id,key,p,dir,t,world_x,state="idle",age=-1.,depth=1.):
 	var hem=.66 if id>=4 else .62
 	if id==17: hem=.763
 	var cut=roundf(size.y*hem)
-	var leg=float(LEG[id])
+	# Lower the jacket hem on white and international uniforms only.
+	# The foot and crown stay fixed, sleeves retain their original dimensions.
+	var drop=9. if id in [8,9] else (10. if id in [10,11] else 0.)
+	var leg=float(LEG[id])-drop
 	var torso=h-leg-HEAD[id]
 	var stretch=torso/(cut-neck)
 	if not steps.has(key): steps[key]=Motion.new()
@@ -244,7 +272,10 @@ func draw(node,id,key,p,dir,t,world_x,state="idle",age=-1.,depth=1.):
 	var pivot=base*Transform2D(0.,Vector2(0,-leg-bob))
 	var body=pivot*Transform2D(-tilt,Vector2.ZERO)
 	var shirt=body*Transform2D(0.,Vector2(breadth,stretch),0.,Vector2.ZERO)
-	if id!=17 and not jump: arms[id].pose(node,shirt,a,cut,m,t,true)
+	var arm_basis=shirt
+	if drop>0.:
+		arm_basis=body*Transform2D(0.,Vector2(breadth,(torso-drop)/(cut-neck)),0.,Vector2(0,-drop))
+	if id!=17 and not jump: arms[id].pose(node,arm_basis,a,cut,m,t,true)
 	# Stance travels backwards at ground speed. Flex the knee on recovery.
 	for side in [1,0]:
 		var u=fposmod(m.phase+.5*side,1.)
@@ -277,8 +308,14 @@ func draw(node,id,key,p,dir,t,world_x,state="idle",age=-1.,depth=1.):
 		var axis=169. if id==17 else a
 		if id==17: sx=breadth*.92
 		# Keep the shoe horizontal, rotating the shin about its ankle.
-		var shoe=roundf(size.y*(.927 if id==17 else (.944 if id<12 else .958)))
+		var shoe=roundf(size.y*(.927 if id==17 else .958))
+		if id<12: shoe=size.y-SHOE[id].z
 		var ankle=sole-Vector2(0,(size.y-shoe)*breadth)
+		if id<12:
+			# Rotate a single loafer under the cuff, never the whole pair.
+			var cuff=loafer[id][2]*sx
+			node.draw_set_transform_matrix(pivot*Transform2D(roll,Vector2(.92,1.)*breadth,0.,ankle+Vector2(cuff,0)))
+			node.draw_polygon(loafer[id][0],PackedColorArray([shade]),loafer[id][1],tex)
 		var bend=sqrt(maxf(0.,(leg-(size.y-shoe)*breadth)**2-ankle.length_squared()))*.43
 		var knee=ankle*.5+Vector2(-ankle.y,ankle.x).normalized()*(1.5+lerpf(bend,rise*.68,.52)*gait)
 		if id<12 and not jump:
@@ -294,7 +331,9 @@ func draw(node,id,key,p,dir,t,world_x,state="idle",age=-1.,depth=1.):
 			var y1=mid if part==0 else shoe
 			var overlap=6 if part==0 else 4
 			var region=Rect2(0,y0-overlap,span,y1-y0+overlap+2)
-			var sk=Vector2(sx,v.length()/(y1-y0))
+			# Overlap the top of the loafer even at maximum shin rotation.
+			var extra=SHOE[id].z*breadth*.32 if id<12 and part==1 else 0.
+			var sk=Vector2(sx,(v.length()+extra)/(y1-y0))
 			node.draw_set_transform_matrix(pivot*Transform2D(Vector2.DOWN.angle_to(v),sk,0.,Vector2.ZERO if part==0 else knee))
 			if part==0 and id<12:
 				var start=y0-overlap
@@ -306,6 +345,7 @@ func draw(node,id,key,p,dir,t,world_x,state="idle",age=-1.,depth=1.):
 					strip(node,tex,a,lo,hi,1.26-.065*j,1.26-.065*(j+1),shade)
 			else:
 				node.draw_texture_rect_region(tex,Rect2(Vector2(-axis,-overlap),region.size),region,shade)
+		if id<12: continue
 		node.draw_set_transform_matrix(pivot*Transform2D(roll,Vector2(sx,breadth),0.,ankle))
 		node.draw_texture_rect_region(tex,Rect2(-axis,-2,span,size.y-shoe+2),Rect2(0,shoe-2,span,size.y-shoe+2),shade)
 	if jump:
@@ -358,7 +398,7 @@ func draw(node,id,key,p,dir,t,world_x,state="idle",age=-1.,depth=1.):
 				node.draw_primitive([left,right,r,l],[tint],[Vector2(0,v0),Vector2(1,v0),Vector2(1,v1),Vector2(0,v1)],tex)
 			left=l
 			right=r
-		arms[id].pose(node,shirt,a,cut,m,t,false)
+		arms[id].pose(node,arm_basis,a,cut,m,t,false)
 	node.draw_set_transform_matrix(head)
 	portrait_mesh(node,tex,id,a,neck,m.drift,tint)
 	node.draw_set_transform(Vector2.ZERO)
